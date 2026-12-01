@@ -247,6 +247,9 @@ let
   # a generated executable with proper argv quoting.
   commandString =
     t: fourK:
+    if t.driver == "hiraku" && (if fourK then t.commandBS4K == [ ] else t.command == [ ]) then
+      lib.concatStringsSep " " (argv t fourK)
+    else
     let
       script = pkgs.writeShellScript "dtv-tuner" (
         "exec "
