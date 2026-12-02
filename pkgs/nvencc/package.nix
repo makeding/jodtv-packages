@@ -13,14 +13,14 @@
   fromSource ? false,
 }:
 let
-  version = "9.42";
+  version = "9.43";
   sourceBuild = callPackage ./source.nix {
     inherit version ffmpeg;
     src = fetchFromGitHub {
       owner = "rigaya";
       repo = "NVEnc";
       rev = version;
-      hash = "sha256-lRgAqtfIdebJAiFJIrZSAIGNxjxUg1KOZmgS5Xxuk6o=";
+      hash = "sha256-PSLVzeJ/BOLhzKOS++CftAfleOom8oCCf4n6Lt8iwgc=";
       fetchSubmodules = true;
     };
   };
@@ -34,7 +34,7 @@ else
 
     src = fetchurl {
       url = "https://github.com/rigaya/NVEnc/releases/download/${finalAttrs.version}/nvencc_${finalAttrs.version}_amd64.deb";
-      hash = "sha256-oih6ebeKi6TybcjSGri1gKfgyNZ+zQYu8VOz1FcQ/CQ=";
+      hash = "sha256-e71m3jZhvxT3cNQyF+6n0NddrvZWYft4wSqMV/rKTgM=";
     };
 
     nativeBuildInputs = [
