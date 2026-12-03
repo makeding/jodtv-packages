@@ -11,13 +11,13 @@
 
 stdenv.mkDerivation {
   pname = "libaribb61";
-  version = "0.1.0-unstable-2026-10-23";
+  version = "0.1.0-unstable-2026-12-03";
 
   src = fetchFromGitHub {
     owner = "makeding";
     repo = "libaribb61";
-    rev = "7db769b5794483762a7364b14f833c806bc56a81";
-    hash = "sha256-8fcl9Gz7MCzUZapibO7rx0L9S0cQ+c1WaFt/HLZQRyM=";
+    rev = "04a18d0616b04d6f361f7b7dc7b637a5bae5404e";
+    hash = "sha256-HXROtW+lP41Zvp8W8E+lBibUELccevIEDjJ7iF3/3m8=";
   };
 
   nativeBuildInputs = [

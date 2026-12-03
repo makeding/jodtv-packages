@@ -17,14 +17,14 @@ let
 in
 rustPlatform.buildRustPackage {
   pname = "recisdb";
-  version = "1.3.2-unstable-2026-11-10";
+  version = "1.3.2-unstable-2026-12-03";
   src = fetchFromGitHub {
     owner = "makeding";
     repo = "recisdb-rs";
-    rev = "88c325c7a23f897088b0eb71b536e56b9d6ed2b7";
-    hash = "sha256-L1MV/n3Zs4pHFiagmoOqbXELoSDu2qtTctc394eZGMI=";
+    rev = "8861ce35fe310d3b830fa9d9eebae97f3676ce1c";
+    hash = "sha256-zaQieXBPS3cRuqVlCbsBrozKs70SLBvP0S5/qPeePWU=";
   };
-  cargoHash = "sha256-IFa9E7OxNX+1p6bRNUGwVQIwXIBwTnd4qhma4TCOIYA=";
+  cargoHash = "sha256-KGQuSFADdscl09vvWfw2CFl3O8GkTH2ZETIE55Ow8eI=";
   buildNoDefaultFeatures = true;
   buildFeatures = [
     "bg-runtime"
