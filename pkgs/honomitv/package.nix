@@ -23,10 +23,10 @@ callPackage ./build.nix (
     src = fetchFromGitHub {
       owner = "makeding";
       repo = "HonomiTV";
-      rev = "09e16caf12a13b795de2b2992cc9cafeeaafee7e";
-      hash = "sha256-2p+4UWug1fOOOy6JJ/VUCx0MZPjtOB9q4D1AwXyFmMs=";
+      rev = "8df233b0049d84edc5d8a912e8c9c01c0d383512";
+      hash = "sha256-vIyP6+/BRIoGYnScbTTKHQrrlXVRDuePO2rtqrtrVZs=";
     };
-    yarnHash = "sha256-+Q1lLqLDDXVLaA0k0I2VUu17dFq8ObToTg4sVfTWKZg=";
+    yarnHash = "sha256-RVZ8OcFgt115hCffq7UPMjy02QMU68hQmdnFdOMoje4=";
     description = "HonomiTV fork of KonomiTV: Kept Organized, Notably Optimized, Modern Interface TV media server";
     homepage = "https://github.com/makeding/HonomiTV";
   }

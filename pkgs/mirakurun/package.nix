@@ -19,8 +19,8 @@ buildNpmPackage rec {
   src = fetchFromGitHub {
     owner = "makeding";
     repo = "Mirakurun";
-    rev = "5a41ec42a40e243593062c61f2ef6c15cb83b1b0";
-    sha256 = "sha256-f4Bbj1zHZF3JdrfGKbAlQ1qmymm2wrAS0inB5SW9SR0=";
+    rev = "f33104b27289baf380d5b09b57432eb0c976ca24";
+    sha256 = "sha256-6Hu7cNOMWTv/2xoRlY/yN9vnKduYOPYD/qKGvhBualA=";
   };
 
   postUnpack = ''
