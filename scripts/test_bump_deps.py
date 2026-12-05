@@ -50,7 +50,10 @@ class BumpTests(unittest.TestCase):
             run.assert_not_called()
             commands = [call.args[0] for call in output.call_args_list
                         if call.args[0].startswith("+ nix-update ")]
-            self.assertEqual(len(commands), len(available))
+            self.assertIn("tbs6812-drv", available)
+            output.assert_any_call("+ resolve tbs6812-drv branch commit and source manifest", flush=True)
+            self.assertCountEqual([shlex.split(cmd)[2].rsplit(".", 1)[1] for cmd in commands],
+                                  set(available) - {"tbs6812-drv"})
 
     def test_native_apple_silicon_system(self):
         with patch.object(bump.platform, "machine", return_value="arm64"), patch.object(bump.platform, "system", return_value="Darwin"):
@@ -69,7 +72,10 @@ class BumpTests(unittest.TestCase):
             run.assert_not_called()
             commands = [call.args[0] for call in output.call_args_list
                         if call.args[0].startswith("+ nix-update ")]
-            self.assertEqual(len(commands), len(available))
+            self.assertIn("tbs6812-drv", available)
+            output.assert_any_call("+ resolve tbs6812-drv branch commit and source manifest", flush=True)
+            self.assertCountEqual([shlex.split(cmd)[2].rsplit(".", 1)[1] for cmd in commands],
+                                  set(available) - {"tbs6812-drv"})
             for name in maintained:
                 self.assertTrue(any(f"legacyPackages.x86_64-linux.{name} " in cmd for cmd in commands))
 

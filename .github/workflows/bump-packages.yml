@@ -59,7 +59,7 @@ jobs:
         shell: bash
         run: |
           git diff --check
-          git diff --exit-code -- . ':!pkgs'
+          git diff --exit-code -- . ':!pkgs' ':!kernel-modules/tbs6812-drv.nix'
           while IFS= read -r path; do
             case "$path" in
               pkgs/*/package.nix)
@@ -67,8 +67,11 @@ jobs:
                 package="${package%/package.nix}"
                 nix eval --impure --raw ".#legacyPackages.x86_64-linux.${package}.drvPath" > /dev/null
                 ;;
+              kernel-modules/tbs6812-drv.nix)
+                nix-instantiate --parse "$path" > /dev/null
+                ;;
             esac
-          done < <(git diff --name-only -- pkgs)
+          done < <(git diff --name-only -- pkgs kernel-modules/tbs6812-drv.nix)
           if ! git diff --quiet -- pkgs/magicvision/package.nix pkgs/magicvision-firmware/package.nix; then
             nix build --impure --no-link --print-build-logs .#packages.x86_64-linux.magicvision
           fi
@@ -77,7 +80,7 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          git add -- pkgs
+          git add -- pkgs kernel-modules/tbs6812-drv.nix
           if git diff --cached --quiet; then
             echo 'All packages are up to date.'
             exit 0
