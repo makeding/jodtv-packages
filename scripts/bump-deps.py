@@ -32,6 +32,7 @@ MANIFESTS = {
     **{name: ("CMakeLists.txt", "cmake") for name in
        ("libaribb25", "libaribb61", "libaribtlv", "librw5100", "pcsc-rw5100")},
     "tsreplace": ("app/rgy_version.h", "header"),
+    "tbs6812-drv": ("dkms.conf", "dkms"),
 }
 
 
@@ -62,6 +63,7 @@ def manifest_version(contents, kind):
         version = tomllib.loads(contents)[kind]["version"]
     else:
         patterns = {
+            "dkms": r'(?m)^PACKAGE_VERSION="([^"]+)"',
             "cmake": r'(?is)\bproject\s*\([^)]*?\bVERSION\s+"?([0-9][0-9A-Za-z.+-]*)',
             "header": r'(?m)^\s*#define\s+VER_STR_FILEVERSION\s+"([^"]+)"',
         }
@@ -76,7 +78,7 @@ def manifest_version(contents, kind):
 
 def prepare_branch(name, mode):
     """Resolve an exact commit and its own manifest before writing any edits."""
-    package = ROOT / f"pkgs/{name}/package.nix"
+    package = ROOT / ("kernel-modules/tbs6812-drv.nix" if name == "tbs6812-drv" else f"pkgs/{name}/package.nix")
     original = package.read_text()
     github = re.search(r'owner = "([^"]+)";\s*repo = ("[^"]+"|pname);', original)
     archive = re.search(r'https://([^/]+)/([^/]+/[^/]+)/archive/([0-9a-f]{40})\.tar\.gz', original)
@@ -114,6 +116,10 @@ def prepare_branch(name, mode):
     else:
         updated = updated.replace(archive[0], archive[0].replace(archive[3], revision), 1)
     print(f"{name}: {version} (commit {revision})", flush=True)
+    if name == "tbs6812-drv":
+        url = f"https://codeload.github.com/{repository}/tar.gz/{revision}"
+        source = json.loads(subprocess.check_output(["nix", "store", "prefetch-file", "--unpack", "--json", url]))
+        updated = re.sub(r'hash = "[^"]+";', f'hash = "{source["hash"]}";', updated, count=1)
     if updated != original:
         package.write_text(updated)
 
@@ -123,13 +129,16 @@ def version_mode(name, args):
 
 
 def packages():
-    return sorted(p.parent.name for p in (ROOT / "pkgs").glob("*/package.nix")
-                  if p.parent.name not in EXCLUDED)
+    return sorted({"tbs6812-drv"} | {p.parent.name for p in (ROOT / "pkgs").glob("*/package.nix")
+                                     if p.parent.name not in EXCLUDED})
 
 
 def commands(names, args):
     for name in names:
         mode = version_mode(name, args)
+        if name == "tbs6812-drv":
+            yield []
+            continue
         attribute = name if args.build else f"legacyPackages.{args.system}.{name}"
         cmd = ["nix-update", attribute, "--flake", "--system", args.system,
                "--version", "skip" if mode.startswith("branch") else mode,
@@ -165,6 +174,8 @@ def main(argv=None):
     if not names:
         parser.error("specify package names or --all (use --list to inspect)")
     unknown = set(names) - set(available)
+    if "tbs6812-drv" in names and (args.build or not version_mode("tbs6812-drv", args).startswith("branch")):
+        parser.error("tbs6812-drv supports branch source updates only")
     if unknown:
         parser.error("unsupported packages: " + ", ".join(sorted(unknown)))
     if not re.fullmatch(r"[a-z0-9_]+-(linux|darwin)", args.system):
@@ -181,6 +192,8 @@ def main(argv=None):
                 print(f"+ resolve {name} {mode} commit and source manifest", flush=True)
             else:
                 prepare_branch(name, mode)
+        if not command:
+            continue
         print("+ " + shlex.join(command), flush=True)
         if args.dry_run:
             continue
