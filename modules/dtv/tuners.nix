@@ -346,6 +346,7 @@ let
 in
 {
   options.dtv = {
+    tbs6812.fletsWrapper = lib.mkEnableOption "BS14 frequency translation on a direct FLET'S TV feed (all cxd2857 tuners)";
     magicvision = {
       firmware = lib.mkPackageOption pkgs "magicvision-firmware" { };
       ccidControllers = mkOption {
@@ -638,6 +639,9 @@ in
         mirakurunTuners = map (t: { inherit (t) name mode; }) sources;
       };
     }
+    (mkIf (builtins.elem "tbs6812" selectedDrivers && cfg.tbs6812.fletsWrapper) {
+      boot.extraModprobeConfig = "options cxd2857 flets_wrapper=1";
+    })
     (mkIf magicvisionSelected {
       boot.extraModprobeConfig = ''
         options dummy_hcd num=${toString cfg.magicvision.ccidControllers}
