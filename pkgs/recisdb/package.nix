@@ -21,8 +21,8 @@ rustPlatform.buildRustPackage {
   src = fetchFromGitHub {
     owner = "makeding";
     repo = "recisdb-rs";
-    rev = "72916d61d472e36b2c4b5c4b6e80e77a17cc787e";
-    hash = "sha256-D81SSyp4zWJ2fp2cNzSfjbJgnrhKBQH5gOrJCMSMZag=";
+    rev = "7c4274ff13d67a911928f7b7fbbc88e9ac6a7091";
+    hash = "sha256-rykJEj13aV8RpiCjDG9AwY7UVfCLSICHhDytiv/5e4U=";
   };
   cargoHash = "sha256-KGQuSFADdscl09vvWfw2CFl3O8GkTH2ZETIE55Ow8eI=";
   buildNoDefaultFeatures = true;

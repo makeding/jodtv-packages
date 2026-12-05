@@ -15,8 +15,8 @@ stdenv.mkDerivation rec {
   src = fetchFromGitHub {
     owner = "makeding";
     repo = "tbs6812_drv";
-    rev = "f8d57d82cc91ba88d218907e3b221cfb9825e3e8";
-    hash = "sha256-ZrpYPZpbMDyv5lKPg2zntpWI6d1c7cnBNFxalbygblk=";
+    rev = "26816daa744bef8b9ff1d3c1b1c4f0c857329b08";
+    hash = "sha256-e9RyyC0BvV8URd5b8C41tGej6Vgc6recn/tHLDsOng8=";
   };
 
   hardeningDisable = [ "pic" ];
