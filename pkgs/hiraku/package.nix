@@ -6,13 +6,13 @@
 
 buildGoModule {
   pname = "hiraku";
-  version = "unstable-2026-10-21";
+  version = "unstable-2026-12-05";
 
   src = fetchFromGitHub {
     owner = "makeding";
     repo = "Hiraku";
-    rev = "bd802a010a4ad4ebebe89d0546ffce6faa712523";
-    hash = "sha256-k6ngXk8fsnbyV9Yt64m5nH1SFN2f9utMtG3EnHRO7kY=";
+    rev = "bd73e9a7edae436d81d0782de9a8e5dd44a246fe";
+    hash = "sha256-Y10sQX9/1zfDXjz4TG+PAXMWY2WtxhnI1s6PcZ5YM/8=";
   };
 
   subPackages = [
