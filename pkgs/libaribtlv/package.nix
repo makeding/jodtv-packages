@@ -8,13 +8,13 @@
 
 stdenv.mkDerivation {
   pname = "libaribtlv";
-  version = "0.6.1-unstable-2026-10-23";
+  version = "0.6.3-unstable-2026-12-04";
 
   src = fetchFromGitHub {
     owner = "makeding";
     repo = "libaribtlv";
-    rev = "f4a603b37cbaf5c93ed2e5a133293bacdfca70ad";
-    hash = "sha256-cgNgtnV3YI6xL2tuGJCBiJhaZeJO2MoZEoEORpqZ8BU=";
+    rev = "0e6aa94b17e7df728b9dfae31e39e81652f0491a";
+    hash = "sha256-bEZwG6xV0PvC+LbPJOtv2LIlKGO1N5y7sydMqAUGcuU=";
   };
 
   nativeBuildInputs = [ cmake ];
