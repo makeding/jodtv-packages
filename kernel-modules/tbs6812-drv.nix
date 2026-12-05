@@ -9,14 +9,14 @@
 
 stdenv.mkDerivation rec {
   pname = "tbs6812-drv";
-  version = "0.2.0-unstable-2026-09-03";
+  version = "0.2.0-unstable-2026-12-05";
   name = "${pname}-${version}-${kernel.version}";
 
   src = fetchFromGitHub {
-    owner = "otya128";
+    owner = "makeding";
     repo = "tbs6812_drv";
-    rev = "53bcdf77fc70ac3f9fb3e1890b21df56c7a1f892";
-    hash = "sha256-Fhw+bbXiGvjG023nlJCZDwQ2zDUY1Xx58U+ajVvJ5Tg=";
+    rev = "f8d57d82cc91ba88d218907e3b221cfb9825e3e8";
+    hash = "sha256-ZrpYPZpbMDyv5lKPg2zntpWI6d1c7cnBNFxalbygblk=";
   };
 
   hardeningDisable = [ "pic" ];
@@ -51,7 +51,7 @@ stdenv.mkDerivation rec {
 
   meta = {
     description = "Linux drivers for TBS6812 and PT4K ISDB-T/S/S3 tuner cards";
-    homepage = "https://github.com/otya128/tbs6812_drv";
+    homepage = "https://github.com/makeding/tbs6812_drv";
     license = lib.licenses.gpl2Only;
     platforms = lib.platforms.linux;
     maintainers = [ lib.maintainers.huggy ];
