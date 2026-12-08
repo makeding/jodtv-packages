@@ -7,10 +7,10 @@
 
 stdenvNoCC.mkDerivation {
   pname = "magicvision-firmware";
-  version = "0.3.0+abi3";
+  version = "0.4.2+abi4";
   src = fetchurl {
-    url = "https://github.com/makeding/mAgicVISION/releases/download/v3-0.3.1/magicvision-firmware_0.3.0%2Babi3_all.deb";
-    hash = "sha256-zBPVAyg6uPfOg52WAIg12HwvHqjC0elIe07MZlUy2gY=";
+    url = "https://github.com/makeding/mAgicVISION/releases/download/v4-0.4.2/magicvision-firmware_0.4.2%2Babi4_all.deb";
+    hash = "sha256-SKAx/MC2yzZs2FWAce/KOv++SAu7I9TRJGjQKqD7p4A=";
   };
   nativeBuildInputs = [ dpkg ];
   dontUnpack = true;
@@ -18,10 +18,12 @@ stdenvNoCC.mkDerivation {
   installPhase = ''
     runHook preInstall
     mkdir -p "$out/lib/firmware/magicvision"
-    dpkg-deb --fsys-tarfile "$src" \
-      | tar -xOf - ./usr/lib/firmware/magicvision/firmware.bin \
-      > "$out/lib/firmware/magicvision/firmware.bin"
-    test -s "$out/lib/firmware/magicvision/firmware.bin"
+    for name in firmware.bin firmware-pcie.bin; do
+      dpkg-deb --fsys-tarfile "$src" \
+        | tar -xOf - "./usr/lib/firmware/magicvision/$name" \
+        > "$out/lib/firmware/magicvision/$name"
+      test -s "$out/lib/firmware/magicvision/$name"
+    done
     runHook postInstall
   '';
   meta = {
