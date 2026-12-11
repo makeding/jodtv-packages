@@ -63,6 +63,7 @@
             "libaribb61"
             "libaribtlv"
             "mmt2ts"
+            "mirakc-ui"
             "psisiarc"
             "psisimux"
             "tsreadex"
@@ -98,12 +99,14 @@
             dtv
             edcb-wine
             honomitv
+            mirakc-ui
           ];
         };
         edcb-wine = ./modules/edcb-wine;
         casproxyserver = ./modules/casproxyserver.nix;
         hirakud = ./modules/hirakud.nix;
         honomitv = ./modules/honomitv;
+        mirakc-ui = ./modules/mirakc-ui.nix;
         epgstation = ./modules/epgstation.nix;
         dtv = ./modules/dtv;
       };

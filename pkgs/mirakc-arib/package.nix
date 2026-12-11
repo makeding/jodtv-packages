@@ -18,9 +18,9 @@ stdenv.mkDerivation rec {
   src = fetchFromGitHub {
     owner = "makeding";
     repo = "mirakc-arib";
-    rev = "d4d262abdba60a31c64e04c00f95d6eba2f9d32f";
+    rev = "711c225565ca6baf33f11937321b12e7676630d5";
     fetchSubmodules = true;
-    hash = "sha256-D3kJFFl8FoSx8yxq0ktZDCaHHsyzTN39ZmldrZJKwcI=";
+    hash = "sha256-/elTE/mJOfDadV7AJbwIVFVGhLbtnPLz0T30k9EoFSw=";
   };
 
   nativeBuildInputs = [

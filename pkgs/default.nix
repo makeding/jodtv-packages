@@ -25,6 +25,7 @@ in
   librw5100 = callPackage ./librw5100/package.nix { };
   mirakc = callPackage ./mirakc/package.nix { };
   mirakc-arib = callPackage ./mirakc-arib/package.nix { };
+  mirakc-ui = callPackage ./mirakc-ui/package.nix { };
   mirakurun = callPackage ./mirakurun/package.nix { };
   mmt2ts = callPackage ./mmt2ts/package.nix { };
   magicvision = callPackage ./magicvision/package.nix { };
