@@ -39,9 +39,8 @@ in
         MIRAKC_URL = cfg.mirakcUrl;
         API_PORT = toString cfg.port;
         DATA_DIR = "/var/lib/mirakc-ui";
-        TZ = config.time.timeZone;
         NODE_ENV = "production";
-      };
+      } // lib.optionalAttrs (config.time.timeZone != null) { TZ = config.time.timeZone; };
       serviceConfig = {
         DynamicUser = true;
         StateDirectory = "mirakc-ui";

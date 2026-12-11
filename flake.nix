@@ -99,13 +99,13 @@
             dtv
             edcb-wine
             honomitv
-            mirakc-ui
           ];
         };
         edcb-wine = ./modules/edcb-wine;
         casproxyserver = ./modules/casproxyserver.nix;
         hirakud = ./modules/hirakud.nix;
         honomitv = ./modules/honomitv;
+        mirakc = ./modules/mirakc.nix;
         mirakc-ui = ./modules/mirakc-ui.nix;
         epgstation = ./modules/epgstation.nix;
         dtv = ./modules/dtv;
