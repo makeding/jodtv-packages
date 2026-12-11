@@ -16,8 +16,8 @@ stdenv.mkDerivation {
   src = fetchFromGitHub {
     owner = "makeding";
     repo = "libaribb25";
-    rev = "99b21d6b20cef2f9674df2100434248938d41d04";
-    hash = "sha256-SzvrfXKWTrrUlCtHFZdHKq/f7d2t/Wgd+SsAz0MnUtg=";
+    rev = "cac3f4b014ebb470de3603baa86055de83b1130d";
+    hash = "sha256-839Oo7KQjrKOjpnc+K4HV3t6XYGhN7LlTU/BEFI1GIY=";
   };
 
   nativeBuildInputs = [
