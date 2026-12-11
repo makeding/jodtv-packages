@@ -37,8 +37,6 @@ stdenv.mkDerivation rec {
   cmakeFlags = [ "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" ];
 
   postPatch = ''
-    # The fetched tree has no .git directories; its vendored sources are pristine.
-    substituteInPlace CMakeLists.txt --replace-fail 'git checkout -f && ' ""
     substituteInPlace CMakeLists.txt \
       --replace-fail 'set(NPROC 1)' 'set(NPROC "$ENV{NIX_BUILD_CORES}")'
     printf '#!/bin/sh\nprintf "source-archive\\n"\n' > scripts/tag-or-hash
