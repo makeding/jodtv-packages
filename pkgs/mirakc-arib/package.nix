@@ -62,7 +62,7 @@ stdenv.mkDerivation rec {
   '';
   doInstallCheck = true;
   installCheckPhase = ''
-    $out/bin/mirakc-arib --version | grep -F '${lib.versions.majorMinorPatch version}'
+    $out/bin/mirakc-arib --version | grep -F '${lib.versions.majorMinor version}.${lib.versions.patch version}'
     $out/bin/mirakc-arib --help >/dev/null
   '';
 

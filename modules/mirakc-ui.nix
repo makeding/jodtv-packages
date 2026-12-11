@@ -34,7 +34,7 @@ in
     systemd.services.mirakc-ui = {
       description = "mirakc web interface";
       wantedBy = [ "multi-user.target" ];
-      after = [ "network-online.target" ];
+      after = [ "network-online.target" ] ++ lib.optional (lib.attrByPath [ "services" "mirakc" "enable" ] false config) "mirakc.service";
       environment = {
         MIRAKC_URL = cfg.mirakcUrl;
         API_PORT = toString cfg.port;
