@@ -15,7 +15,7 @@ from urllib.parse import quote, urlencode, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 # These track release tags; other packages track their default branch.
-RELEASES = {"mirakc", "mirakc-arib", "mmt2ts", "intel-media-sdk-h", "qsvencc", "psisimux", "tsreadex", "amatsukaze", "nvencc"}
+RELEASES = {"mirakc", "mmt2ts", "intel-media-sdk-h", "qsvencc", "psisimux", "tsreadex", "amatsukaze", "nvencc"}
 SUBPACKAGES = {"honomitv": "frontend", "konomitv": "frontend",
                "epgstation-h": "clientDir", "epgstation-upstream": "clientDir",
                "nvencc": "sourceBuild"}
@@ -29,6 +29,7 @@ MANIFESTS = {
     "honomitv": ("server/pyproject.toml", "project"),
     "mirakurun": ("package.json", "json"),
     "recisdb": ("recisdb-rs/Cargo.toml", "package"),
+    "mirakc-arib": ("CMakeLists.txt", "mirakc-arib"),
     **{name: ("CMakeLists.txt", "cmake") for name in
        ("libaribb25", "libaribb61", "libaribtlv", "librw5100", "pcsc-rw5100")},
     "tsreplace": ("app/rgy_version.h", "header"),
@@ -65,6 +66,7 @@ def manifest_version(contents, kind):
         patterns = {
             "dkms": r'(?m)^PACKAGE_VERSION="([^"]+)"',
             "cmake": r'(?is)\bproject\s*\([^)]*?\bVERSION\s+"?([0-9][0-9A-Za-z.+-]*)',
+            "mirakc-arib": r'(?im)^\s*set\s*\(MIRAKC_ARIB_VERSION\s+"([0-9][0-9A-Za-z.+-]*)"',
             "header": r'(?m)^\s*#define\s+VER_STR_FILEVERSION\s+"([^"]+)"',
         }
         match = re.search(patterns[kind], contents)

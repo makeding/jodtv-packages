@@ -13,14 +13,14 @@
 
 stdenv.mkDerivation rec {
   pname = "mirakc-arib";
-  version = "0.24.44";
+  version = "0.24.44-unstable-2026-12-11";
 
   src = fetchFromGitHub {
-    owner = "mirakc";
+    owner = "makeding";
     repo = "mirakc-arib";
-    tag = version;
+    rev = "d4d262abdba60a31c64e04c00f95d6eba2f9d32f";
     fetchSubmodules = true;
-    hash = "sha256-1p/OUQ/YS3xO+VyHaMolf2SUMBOB81zYoY/edJs3pOA=";
+    hash = "sha256-D3kJFFl8FoSx8yxq0ktZDCaHHsyzTN39ZmldrZJKwcI=";
   };
 
   nativeBuildInputs = [
@@ -62,13 +62,13 @@ stdenv.mkDerivation rec {
   '';
   doInstallCheck = true;
   installCheckPhase = ''
-    $out/bin/mirakc-arib --version | grep -F '${version}'
+    $out/bin/mirakc-arib --version | grep -F '${lib.versions.majorMinorPatch version}'
     $out/bin/mirakc-arib --help >/dev/null
   '';
 
   meta = {
     description = "ARIB transport stream tools for mirakc";
-    homepage = "https://github.com/mirakc/mirakc-arib";
+    homepage = "https://github.com/makeding/mirakc-arib";
     license = lib.licenses.gpl2Plus;
     platforms = lib.platforms.linux;
     mainProgram = "mirakc-arib";
