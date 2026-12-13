@@ -1,0 +1,1244 @@
+From 4c239025b62071c977343d0cf9783c6c3ffe19f0 Mon Sep 17 00:00:00 2001
+From: jodtv contributors <noreply@jodtv.local>
+Date: Mon, 14 Dec 2026 00:49:50 +0900
+Subject: [PATCH] Add B-CAS proxy and mail event support
+
+---
+ CMakeLists.txt            |  34 +++++++-
+ README.md                 |   4 +
+ aribb25/arib_std_b25.c    |  78 +++++++++++++++++-
+ aribb25/arib_std_b25.h    |  17 ++++
+ aribb25/b_cas_card.c      | 133 ++++++++++++++++++++++--------
+ aribb25/b_cas_card.h      |   9 +++
+ aribb25/proxy_bridge.cpp  |  97 ++++++++++++++++++++++
+ aribb25/proxy_card.c      |  21 +++++
+ aribb25/td.c              |  92 +++++++++++++++++++++
+ tests/b_cas_card_test.c   | 165 ++++++++++++++++++++++++++++++++++++++
+ tests/mail_cli_fake.c     |  55 +++++++++++++
+ tests/mail_section_test.c |  98 ++++++++++++++++++++++
+ 12 files changed, 763 insertions(+), 40 deletions(-)
+ create mode 100644 aribb25/proxy_bridge.cpp
+ create mode 100644 aribb25/proxy_card.c
+ create mode 100644 tests/b_cas_card_test.c
+ create mode 100644 tests/mail_cli_fake.c
+ create mode 100644 tests/mail_section_test.c
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index e09963d..91205c3 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -18,6 +18,7 @@ set(CMAKE_INSTALL_SO_NO_EXE False)
+ 
+ project(libaribb25 VERSION 0.2.10 LANGUAGES C CXX)
+ enable_language("CXX")
++include(CTest)
+ 
+ include(GitRevision)
+ include(GenerateExportHeader)
+@@ -60,7 +61,7 @@ int main() {
+ check_cxx_source_compiles("${LIBARIBB25_NEON_TEST_SOURCE}" LIBARIBB25_TARGET_HAS_NEON)
+ 
+ set(LIBARIBB25_USE_NEON_DEFAULT OFF)
+-if(LIBARIBB25_TARGET_HAS_NEON AND NOT LIBARIBB25_TARGET_BIG_ENDIAN AND NOT LIBARIBB25_TARGET_IS_ARM32)
++if(LIBARIBB25_TARGET_HAS_NEON AND NOT LIBARIBB25_TARGET_BIG_ENDIAN)
+ 	set(LIBARIBB25_USE_NEON_DEFAULT ON)
+ endif()
+ option(USE_NEON "enable the little-endian NEON Multi2 implementation when supported by the compiler target" ${LIBARIBB25_USE_NEON_DEFAULT})
+@@ -134,7 +135,9 @@ if(CMAKE_C_COMPILER_ID MATCHES "(GNU|Clang)")
+ 	set(CMAKE_SHARED_LINKER_FLAGS "-fvisibility=hidden")
+ 
+ 	if(UNIX AND NOT CYGWIN)
+-		include(ElfInterp)
++		if(NOT APPLE)
++			include(ElfInterp)
++		endif()
+ 		set(CMAKE_C_FLAGS   "-fPIC ${CMAKE_C_FLAGS}")
+ 		set(CMAKE_CXX_FLAGS "-fPIC ${CMAKE_CXX_FLAGS}")
+ 		if(NOT APPLE)
+@@ -239,6 +242,14 @@ else()
+ 	add_library(aribb25-objlib OBJECT aribb25/arib_std_b25.c aribb25/b_cas_card.c aribb25/multi2.cc aribb25/ts_section_parser.c aribb25/version_b25.c)
+ endif()
+ set_target_properties(aribb25-objlib PROPERTIES COMPILE_DEFINITIONS ARIBB25_DLL)
++set(LIBARIBB61_SOURCE_DIR "" CACHE PATH "libaribb61 source tree for optional CAS proxy support")
++if(LIBARIBB61_SOURCE_DIR)
++	target_sources(aribb25-objlib PRIVATE aribb25/proxy_card.c aribb25/proxy_bridge.cpp
++		"${LIBARIBB61_SOURCE_DIR}/src/proxy/client.cpp")
++	target_include_directories(aribb25-objlib PRIVATE "${LIBARIBB61_SOURCE_DIR}/src")
++	set_property(TARGET aribb25-objlib PROPERTY CXX_STANDARD 20)
++	target_compile_definitions(aribb25-objlib PRIVATE ASIO_STANDALONE CasProxyClient=B25CasProxyClient casproxy=b25casproxy)
++endif()
+ if(LIBARIBB25_NEON_CXX_FLAG)
+ 	target_compile_options(aribb25-objlib PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${LIBARIBB25_NEON_CXX_FLAG}>)
+ endif()
+@@ -354,6 +365,25 @@ endif()
+ 
+ # ---------- CPack ----------
+ 
++if(BUILD_TESTING)
++	add_executable(multi2-kat tests/multi2_kat.cc)
++	target_include_directories(multi2-kat PRIVATE aribb25)
++	target_link_libraries(multi2-kat PRIVATE aribb25-static)
++	add_test(NAME multi2-kat COMMAND multi2-kat)
++	if(NOT WIN32)
++		add_executable(b25-card-test tests/b_cas_card_test.c)
++		target_link_libraries(b25-card-test PRIVATE ${PCSC_LIBRARIES})
++		add_test(NAME b25-card-test COMMAND b25-card-test)
++		add_executable(b25-mail-section-test tests/mail_section_test.c)
++		target_link_libraries(b25-mail-section-test PRIVATE aribb25-static)
++		add_test(NAME b25-mail-section-test COMMAND b25-mail-section-test)
++		add_executable(b25-mail-cli-fixture aribb25/td.c tests/mail_cli_fake.c)
++		target_include_directories(b25-mail-cli-fixture PRIVATE aribb25)
++		target_compile_definitions(b25-mail-cli-fixture PRIVATE ENABLE_ARIB_STREAM_TEST create_b_cas_card=create_fixture_b_cas_card)
++		target_link_libraries(b25-mail-cli-fixture PRIVATE aribb25-static ${PCSC_LIBRARIES})
++	endif()
++endif()
++
+ # CPack を使用して Debian パッケージをビルドする際は、常に `cmake -B build -DCMAKE_INSTALL_PREFIX=/usr` と実行しなければならない
+ # CMAKE_INSTALL_PREFIX はデフォルトで /usr/local に設定されているが、何らかの理由でライブラリを /usr/lib に配置する Debian パッケージが生成されてしまう
+ # この結果、pkg-config 設定ファイルの記述内容と齟齬が発生し、外部ソフトウェアがライブラリを正しくリンクできなくなる
+diff --git a/README.md b/README.md
+index be022c8..7ff4788 100644
+--- a/README.md
++++ b/README.md
+@@ -198,6 +198,10 @@ Linux 向け（＝ stz2012 版の SIMD 実装）の b1 / b25 では、オプシ
+ 
+ ## ビルド方法
+ 
++Mirakurun または `mirakc` / `mirakc-*` の子孫として起動され、fd 4 が渡された場合、
++`arib-b25-stream-test` はメールイベントをそのディスクリプタに出力します。それ以外の
++呼び出しではメール機能を有効にせず、標準出力は従来どおり TS です。
++
+ [Releases](https://github.com/tsukumijima/libaribb25/releases) ページにビルド済みアーカイブ (Windows: ZIP アーカイブ / Linux: Debian パッケージ) を用意しています。  
+ ご自身でビルドを行う方は、下記の手順に従ってください。
+ 
+diff --git a/aribb25/arib_std_b25.c b/aribb25/arib_std_b25.c
+index 47b5ab7..2289ac2 100644
+--- a/aribb25/arib_std_b25.c
++++ b/aribb25/arib_std_b25.c
+@@ -131,6 +131,8 @@ typedef struct {
+ 
+ 	int32_t            emm_pid;
+ 	TS_SECTION_PARSER *emm;
++	ARIB_STD_B25_MAIL_CALLBACK mail_callback;
++	void              *mail_opaque;
+ 
+ 	TS_WORK_BUFFER     sbuf;
+ 	TS_WORK_BUFFER     dbuf;
+@@ -831,7 +833,7 @@ static int flush_arib_std_b25(void *std_b25)
+ 				goto LAST;
+ 			}
+ 		}else if(prv->map[pid].type == PID_MAP_TYPE_EMM){
+-			if( prv->emm_proc_on == 0){
++			if( prv->emm_proc_on == 0 && prv->mail_callback == NULL){
+ 				goto NEXT;
+ 			}
+ 			if( prv->emm == NULL ){
+@@ -2353,7 +2355,7 @@ static int proc_arib_std_b25(ARIB_STD_B25_PRIVATE_DATA *prv)
+ 				return r;
+ 			}
+ 		}else if(prv->map[pid].type == PID_MAP_TYPE_EMM){
+-			if( prv->emm_proc_on == 0){
++			if( prv->emm_proc_on == 0 && prv->mail_callback == NULL){
+ 				goto NEXT;
+ 			}
+ 			if( prv->emm == NULL ){
+@@ -2500,6 +2502,72 @@ LAST:
+ 	return r;
+ }
+ 
++int arib_std_b25_set_mail_callback(ARIB_STD_B25 *ctx, ARIB_STD_B25_MAIL_CALLBACK callback, void *opaque)
++{
++	ARIB_STD_B25_PRIVATE_DATA *prv = private_data(ctx);
++	if(prv == NULL) return ARIB_STD_B25_ERROR_INVALID_PARAM;
++	prv->mail_callback = callback;
++	prv->mail_opaque = opaque;
++	return 0;
++}
++
++static int proc_emm_message(ARIB_STD_B25_PRIVATE_DATA *prv, TS_SECTION *sect)
++{
++	uint8_t *p = sect->data, *end = sect->tail - 4;
++	ARIB_STD_B25_MAIL_MESSAGE message;
++	memset(&message, 0, sizeof(message));
++	message.ca_system_id = (uint16_t)prv->ca_system_id;
++	if(sect->hdr.table_id_extension != 0){
++		if(end - p < 9) return ARIB_STD_B25_ERROR_EMM_PARSE_FAILURE;
++		int length = (p[7] << 8) | p[8];
++		if(end - p != 9 + length) return ARIB_STD_B25_ERROR_EMM_PARSE_FAILURE;
++		message.common = 1;
++		message.fixed_message_id = (uint16_t)sect->hdr.table_id_extension;
++		message.version = (uint8_t)sect->hdr.version_number;
++		message.broadcaster_id = p[0];
++		message.format_version = p[6];
++		message.data = p + 9;
++		message.size = (uint32_t)length;
++		prv->mail_callback(prv->mail_opaque, &message);
++		return 0;
++	}
++	while(p < end){
++		if(end - p < 12) return ARIB_STD_B25_ERROR_EMM_PARSE_FAILURE;
++		int length = (p[6] << 8) | p[7];
++		if(length < 4 || length > end - p - 8) return ARIB_STD_B25_ERROR_EMM_PARSE_FAILURE;
++		int64_t id = 0;
++		for(int i = 0; i < 6; ++i) id = (id << 8) | p[i];
++		for(int i = 0; i < prv->casid.count; ++i){
++			if(id != prv->casid.data[i] || p[11] != 2) continue;
++			uint8_t decoded[4096];
++			int decoded_length = sizeof(decoded);
++			message.common = 0;
++			memcpy(message.card_id, p, 6);
++			message.broadcaster_id = p[9];
++			message.message_id = p[10];
++			if(p[8] == 0xff){
++				message.data = p + 12;
++				message.size = (uint32_t)(length - 4);
++			}else{
++				if(prv->bcas->proc_emm_message(prv->bcas, p, p[8], p[9], p[11],
++					p + 12, length - 4, decoded, &decoded_length) < 0){
++					message.error = ARIB_STD_B25_ERROR_EMM_PROC_FAILURE;
++					message.data = NULL;
++					message.size = 0;
++					prv->mail_callback(prv->mail_opaque, &message);
++					message.error = 0;
++					continue;
++				}
++				message.data = decoded;
++				message.size = (uint32_t)decoded_length;
++			}
++			prv->mail_callback(prv->mail_opaque, &message);
++		}
++		p += 8 + length;
++	}
++	return 0;
++}
++
+ static int proc_emm(ARIB_STD_B25_PRIVATE_DATA *prv)
+ {
+ 	int r;
+@@ -2530,12 +2598,16 @@ static int proc_emm(ARIB_STD_B25_PRIVATE_DATA *prv)
+ 		}
+ 
+ 		if(sect.hdr.table_id == TS_SECTION_ID_EMM_MESSAGE){
+-			/* EMM_MESSAGE is not supported */
++			if(prv->mail_callback != NULL){
++				r = proc_emm_message(prv, &sect);
++				if(r < 0) goto LAST;
++			}
+ 			goto NEXT;
+ 		}else if(sect.hdr.table_id != TS_SECTION_ID_EMM_S){
+ 			r = ARIB_STD_B25_WARN_TS_SECTION_ID_MISSMATCH;
+ 			goto LAST;
+ 		}
++		if(prv->emm_proc_on == 0) goto NEXT;
+ 
+ 		head = sect.data;
+ 		tail = sect.tail - 4;
+diff --git a/aribb25/arib_std_b25.h b/aribb25/arib_std_b25.h
+index 317edcb..2b9b6fa 100644
+--- a/aribb25/arib_std_b25.h
++++ b/aribb25/arib_std_b25.h
+@@ -9,6 +9,22 @@ typedef struct {
+ 	uint32_t  size;
+ } ARIB_STD_B25_BUFFER;
+ 
++typedef struct {
++	int common;
++	uint16_t ca_system_id;
++	uint8_t card_id[6];
++	uint8_t broadcaster_id;
++	uint8_t message_id;
++	uint16_t fixed_message_id;
++	uint8_t version;
++	uint8_t format_version;
++	int error;
++	const uint8_t *data;
++	uint32_t size;
++} ARIB_STD_B25_MAIL_MESSAGE;
++
++typedef void (*ARIB_STD_B25_MAIL_CALLBACK)(void *opaque, const ARIB_STD_B25_MAIL_MESSAGE *message);
++
+ typedef struct {
+ 
+ 	int32_t  program_number; /* channel */
+@@ -59,6 +75,7 @@ extern "C" {
+ #endif
+ 
+ extern ARIB_STD_B25 *create_arib_std_b25(void);
++extern int arib_std_b25_set_mail_callback(ARIB_STD_B25 *ctx, ARIB_STD_B25_MAIL_CALLBACK callback, void *opaque);
+ 
+ #ifdef USE_BENCHMARK
+ extern int test_multi2_decryption(void *std_b25, int64_t *time, int32_t instructin, int32_t round);
+diff --git a/aribb25/b_cas_card.c b/aribb25/b_cas_card.c
+index 0558178..8da8ce6 100644
+--- a/aribb25/b_cas_card.c
++++ b/aribb25/b_cas_card.c
+@@ -49,7 +49,9 @@ typedef struct {
+ 	B_CAS_PWR_ON_CTRL_INFO  pwc;
+ 	int32_t                 pwc_max;
+ 
+-	int                     acas;
++	int                     acas; /* requested mode; -1 means automatic */
++	int                     active_acas;
++	int                     message_partition_length;
+ } B_CAS_CARD_PRIVATE_DATA;
+ 
+ /*+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+@@ -108,6 +110,9 @@ static int get_id_b_cas_card(void *bcas, B_CAS_ID *dst);
+ static int get_pwr_on_ctrl_b_cas_card(void *bcas, B_CAS_PWR_ON_CTRL_INFO *dst);
+ static int proc_ecm_b_cas_card(void *bcas, B_CAS_ECM_RESULT *dst, uint8_t *src, int len);
+ static int proc_emm_b_cas_card(void *bcas, uint8_t *src, int len);
++static int proc_emm_message_b_cas_card(void *bcas, const uint8_t *card_id,
++	uint8_t protocol, uint8_t broadcaster, uint8_t control,
++	const uint8_t *src, int len, uint8_t *dst, int *dst_len);
+ static int set_acas_mode_b_cas_card(void *bcas, int enable);
+ 
+ /*+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+@@ -139,13 +144,14 @@ B_CAS_CARD *create_b_cas_card(void)
+ 	r->proc_ecm = proc_ecm_b_cas_card;
+ 	r->proc_emm = proc_emm_b_cas_card;
+ 	r->set_acas_mode = set_acas_mode_b_cas_card;
++	r->proc_emm_message = proc_emm_message_b_cas_card;
+ 
+ 	return r;
+ }
+ 
+ static TCHAR pattern[1024] = _T("");
+ int override_card_reader_name_pattern(const TCHAR * name) {
+-	if (_tcslen(name) > 0 && _tcslen(name) < 1024) {
++	if (name != NULL && _tcslen(name) > 0 && _tcslen(name) < 1024) {
+ 		_tcscpy(pattern, name);
+ 		return 0;
+ 	} else {
+@@ -232,8 +238,9 @@ static int init_b_cas_card(void *bcas)
+ static int init_b_cas_card_with_name(void *bcas, const TCHAR * card_reader_name)
+ {
+ 	int m;
++	size_t reader_bytes;
+ 	long ret;
+-	unsigned long len;
++	DWORD len;
+ 	int acas;
+ 	int is_auto_acas_mode;
+ 
+@@ -262,15 +269,17 @@ static int init_b_cas_card_with_name(void *bcas, const TCHAR * card_reader_name)
+ 		return B_CAS_CARD_ERROR_NO_SMART_CARD_READER;
+ 	}
+ 	len += 256;
++	/* Keep the following int64_t ID array aligned, also in Unicode builds. */
++	reader_bytes = (sizeof(TCHAR)*len + sizeof(int64_t)-1) & ~(sizeof(int64_t)-1);
+ 
+-	m = (sizeof(TCHAR)*len) + (2*B_CAS_BUFFER_MAX) + (sizeof(int64_t)*16) + (sizeof(B_CAS_PWR_ON_CTRL)*16);
++	m = reader_bytes + (2*B_CAS_BUFFER_MAX) + (sizeof(int64_t)*16) + (sizeof(B_CAS_PWR_ON_CTRL)*16);
+ 	prv->pool = (uint8_t *)malloc(m);
+ 	if(prv->pool == NULL){
+ 		return B_CAS_CARD_ERROR_NO_ENOUGH_MEMORY;
+ 	}
+ 
+ 	prv->reader = (LPTSTR)(prv->pool);
+-	prv->sbuf = prv->pool + len;
++	prv->sbuf = prv->pool + reader_bytes;
+ 	prv->rbuf = prv->sbuf + B_CAS_BUFFER_MAX;
+ 	prv->id.data = (int64_t *)(prv->rbuf + B_CAS_BUFFER_MAX);
+ 	prv->id_max = 16;
+@@ -345,6 +354,7 @@ retry:
+ 		fprintf(stderr, "libaribb25: ACAS detected.\n");
+ #endif
+ 	}
++	prv->active_acas = acas;
+ 	if(is_auto_acas_mode != 0){
+ 		prv->acas = -1;
+ 	}else{
+@@ -375,8 +385,8 @@ static int get_id_b_cas_card(void *bcas, B_CAS_ID *dst)
+ {
+ 	long ret;
+ 
+-	unsigned long slen;
+-	unsigned long rlen;
++	DWORD slen;
++	DWORD rlen;
+ 
+ 	int i,num;
+ 
+@@ -396,7 +406,7 @@ static int get_id_b_cas_card(void *bcas, B_CAS_ID *dst)
+ 
+ 	slen = sizeof(CARD_ID_INFORMATION_ACQUIRE_CMD);
+ 	memcpy(prv->sbuf, CARD_ID_INFORMATION_ACQUIRE_CMD, slen);
+-	if(prv->acas > 0){
++	if(prv->active_acas > 0){
+ 		prv->sbuf[3] = 0x01;
+ 	}
+ 	rlen = B_CAS_BUFFER_MAX;
+@@ -419,7 +429,9 @@ static int get_id_b_cas_card(void *bcas, B_CAS_ID *dst)
+ 		}
+ 	}
+ 
+-	p += 1;
++	/* Storage growth may have moved the response buffer. */
++	p = prv->rbuf + 7;
++	tail = prv->rbuf + rlen;
+ 	for(i=0;i<num;i++){
+ 		if( p+10 > tail ){
+ 			return B_CAS_CARD_ERROR_TRANSMIT_FAILED;
+@@ -445,27 +457,27 @@ static int get_pwr_on_ctrl_b_cas_card(void *bcas, B_CAS_PWR_ON_CTRL_INFO *dst)
+ 
+ 	long ret;
+ 
+-	unsigned long slen;
+-	unsigned long rlen;
++	DWORD slen;
++	DWORD rlen;
+ 
+ 	int i,num,code;
+ 
+ 	B_CAS_CARD_PRIVATE_DATA *prv;
+ 
+-	memset(dst, 0, sizeof(B_CAS_PWR_ON_CTRL_INFO));
+-
+ 	prv = private_data(bcas);
+ 	if( (prv == NULL) || (dst == NULL) ){
+ 		return B_CAS_CARD_ERROR_INVALID_PARAMETER;
+ 	}
+ 
++	memset(dst, 0, sizeof(*dst));
++
+ 	if(prv->card == 0){
+ 		return B_CAS_CARD_ERROR_NOT_INITIALIZED;
+ 	}
+ 
+ 	slen = sizeof(POWER_ON_CONTROL_INFORMATION_REQUEST_CMD);
+ 	memcpy(prv->sbuf, POWER_ON_CONTROL_INFORMATION_REQUEST_CMD, slen);
+-	if(prv->acas > 0){
++	if(prv->active_acas > 0){
+ 		prv->sbuf[3] = 0x01;
+ 	}
+ 	prv->sbuf[5] = 0;
+@@ -517,8 +529,8 @@ static int proc_ecm_b_cas_card(void *bcas, B_CAS_ECM_RESULT *dst, uint8_t *src,
+ 	int retry_count;
+ 
+ 	long ret;
+-	unsigned long slen;
+-	unsigned long rlen;
++	DWORD slen;
++	DWORD rlen;
+ 
+ 	B_CAS_CARD_PRIVATE_DATA *prv;
+ 
+@@ -526,7 +538,7 @@ static int proc_ecm_b_cas_card(void *bcas, B_CAS_ECM_RESULT *dst, uint8_t *src,
+ 	if( (prv == NULL) ||
+ 			(dst == NULL) ||
+ 			(src == NULL) ||
+-			(len < 1) ){
++			(len < 1) || (len > 255) ){
+ 		return B_CAS_CARD_ERROR_INVALID_PARAMETER;
+ 	}
+ 
+@@ -535,7 +547,7 @@ static int proc_ecm_b_cas_card(void *bcas, B_CAS_ECM_RESULT *dst, uint8_t *src,
+ 	}
+ 
+ 	slen = setup_ecm_receive_command(prv->sbuf, src, len);
+-	if(prv->acas > 0){
++	if(prv->active_acas > 0){
+ 		prv->sbuf[3] = 0x02;
+ 	}
+ 	rlen = B_CAS_BUFFER_MAX;
+@@ -590,6 +602,10 @@ static int proc_ecm_b_cas_card(void *bcas, B_CAS_ECM_RESULT *dst, uint8_t *src,
+  		}
+  	}
+ #else
++	/* A successful payload return code cannot override an APDU failure. */
++	if(load_be_uint16(prv->rbuf+23) != 0x9000){
++		return B_CAS_CARD_ERROR_TRANSMIT_FAILED;
++	}
+ 	memcpy(dst->scramble_key, prv->rbuf+6, 16);
+ 	dst->return_code = load_be_uint16(prv->rbuf+4);
+ #endif
+@@ -607,15 +623,15 @@ static int proc_emm_b_cas_card(void *bcas, uint8_t *src, int len)
+ 	int retry_count;
+ 
+ 	long ret;
+-	unsigned long slen;
+-	unsigned long rlen;
++	DWORD slen;
++	DWORD rlen;
+ 
+ 	B_CAS_CARD_PRIVATE_DATA *prv;
+ 
+ 	prv = private_data(bcas);
+ 	if( (prv == NULL) ||
+ 			(src == NULL) ||
+-			(len < 1) ){
++			(len < 1) || (len > 255) ){
+ 		return B_CAS_CARD_ERROR_INVALID_PARAMETER;
+ 	}
+ 
+@@ -624,14 +640,14 @@ static int proc_emm_b_cas_card(void *bcas, uint8_t *src, int len)
+ 	}
+ 
+ 	slen = setup_emm_receive_command(prv->sbuf, src, len);
+-	if(prv->acas > 0){
++	if(prv->active_acas > 0){
+ 		prv->sbuf[3] = 0x01;
+ 	}
+ 	rlen = B_CAS_BUFFER_MAX;
+ 
+ 	retry_count = 0;
+ 	ret = SCardTransmit(prv->card, SCARD_PCI_T1, prv->sbuf, slen, NULL, prv->rbuf, &rlen);
+-	while( ((ret != SCARD_S_SUCCESS) || (rlen < 6)) && (retry_count < 2) ){
++	while( ((ret != SCARD_S_SUCCESS) || (rlen < 8)) && (retry_count < 2) ){
+ 		retry_count += 1;
+ //		if(!connect_card(prv, prv->reader)){
+ //			continue;
+@@ -642,7 +658,9 @@ static int proc_emm_b_cas_card(void *bcas, uint8_t *src, int len)
+ 		ret = SCardTransmit(prv->card, SCARD_PCI_T1, prv->sbuf, slen, NULL, prv->rbuf, &rlen);
+ 	}
+ 
+-	if( (ret != SCARD_S_SUCCESS) || (rlen < 6) ){
++	if( (ret != SCARD_S_SUCCESS) || (rlen < 8) ||
++	    (load_be_uint16(prv->rbuf+4) != 0x2100) ||
++	    (load_be_uint16(prv->rbuf+6) != 0x9000) ){
+ 		return B_CAS_CARD_ERROR_TRANSMIT_FAILED;
+ 	}
+ 
+@@ -661,6 +679,45 @@ static int set_acas_mode_b_cas_card(void *bcas, int enable)
+ 		return B_CAS_CARD_ERROR_INVALID_PARAMETER;
+ 	}
+ 	prv->acas = enable;
++	prv->active_acas = enable;
++	return 0;
++}
++
++static int proc_emm_message_b_cas_card(void *bcas, const uint8_t *card_id,
++	uint8_t protocol, uint8_t broadcaster, uint8_t control,
++	const uint8_t *src, int len, uint8_t *dst, int *dst_len)
++{
++	B_CAS_CARD_PRIVATE_DATA *prv = private_data(bcas);
++	int offset = 0, written = 0, capacity = *dst_len;
++	if(prv == NULL || prv->card == 0 || prv->message_partition_length <= 0)
++		return B_CAS_CARD_ERROR_NOT_INITIALIZED;
++	while(offset < len){
++		int part = len - offset;
++		if(part > prv->message_partition_length) part = prv->message_partition_length;
++		prv->sbuf[0] = 0x90;
++		prv->sbuf[1] = 0x38;
++		prv->sbuf[2] = 0;
++		prv->sbuf[3] = prv->active_acas ? 1 : 0;
++		prv->sbuf[4] = (uint8_t)(part + 9);
++		memcpy(prv->sbuf + 5, card_id, 6);
++		prv->sbuf[11] = protocol;
++		prv->sbuf[12] = broadcaster;
++		prv->sbuf[13] = control;
++		memcpy(prv->sbuf + 14, src + offset, part);
++		prv->sbuf[14 + part] = 0;
++		DWORD rlen = B_CAS_BUFFER_MAX;
++		long ret = SCardTransmit(prv->card, SCARD_PCI_T1, prv->sbuf, part + 15,
++			NULL, prv->rbuf, &rlen);
++		if(ret != SCARD_S_SUCCESS || rlen < 8 ||
++			load_be_uint16(prv->rbuf + 4) != 0x2100 ||
++			load_be_uint16(prv->rbuf + rlen - 2) != 0x9000 ||
++			(int)rlen - 8 > capacity - written)
++			return B_CAS_CARD_ERROR_TRANSMIT_FAILED;
++		memcpy(dst + written, prv->rbuf + 6, rlen - 8);
++		written += rlen - 8;
++		offset += part;
++	}
++	*dst_len = written;
+ 	return 0;
+ }
+ 
+@@ -707,6 +764,11 @@ static void teardown(B_CAS_CARD_PRIVATE_DATA *prv)
+ 	prv->rbuf = NULL;
+ 	prv->id.data = NULL;
+ 	prv->id_max = 0;
++	prv->id.count = 0;
++	prv->pwc.data = NULL;
++	prv->pwc.count = 0;
++	prv->pwc_max = 0;
++	prv->active_acas = 0;
+ }
+ 
+ static int change_id_max(B_CAS_CARD_PRIVATE_DATA *prv, int max)
+@@ -716,7 +778,7 @@ static int change_id_max(B_CAS_CARD_PRIVATE_DATA *prv, int max)
+ 	int pwctrl_size;
+ 
+ 	uint8_t *p;
+-	uint8_t *old_reader;
++	intptr_t reader_offset;
+ 	uint8_t *old_pwctrl;
+ 
+ 	reader_size = prv->sbuf - prv->pool;
+@@ -731,17 +793,17 @@ static int change_id_max(B_CAS_CARD_PRIVATE_DATA *prv, int max)
+ 		return B_CAS_CARD_ERROR_NO_ENOUGH_MEMORY;
+ 	}
+ 
+-	old_reader = (uint8_t *)(prv->reader);
++	reader_offset = (uint8_t *)prv->reader - prv->pool;
++	memcpy(p, prv->pool, reader_size + 2*B_CAS_BUFFER_MAX);
+ 	old_pwctrl = (uint8_t *)(prv->pwc.data);
+ 
+-	prv->reader = (LPTSTR)p;
+-	prv->sbuf = prv->pool + reader_size;
++	prv->reader = (LPTSTR)(p + reader_offset);
++	prv->sbuf = p + reader_size;
+ 	prv->rbuf = prv->sbuf + B_CAS_BUFFER_MAX;
+ 	prv->id.data = (int64_t *)(prv->rbuf + B_CAS_BUFFER_MAX);
+ 	prv->id_max = max;
+ 	prv->pwc.data = (B_CAS_PWR_ON_CTRL *)(prv->id.data + prv->id_max);
+ 
+-	memcpy(prv->reader, old_reader, reader_size);
+ 	memcpy(prv->pwc.data, old_pwctrl, pwctrl_size);
+ 
+ 	free(prv->pool);
+@@ -757,7 +819,7 @@ static int change_pwc_max(B_CAS_CARD_PRIVATE_DATA *prv, int max)
+ 	int cardid_size;
+ 
+ 	uint8_t *p;
+-	uint8_t *old_reader;
++	intptr_t reader_offset;
+ 	uint8_t *old_cardid;
+ 
+ 	reader_size = prv->sbuf - prv->pool;
+@@ -772,17 +834,17 @@ static int change_pwc_max(B_CAS_CARD_PRIVATE_DATA *prv, int max)
+ 		return B_CAS_CARD_ERROR_NO_ENOUGH_MEMORY;
+ 	}
+ 
+-	old_reader = (uint8_t *)(prv->reader);
++	reader_offset = (uint8_t *)prv->reader - prv->pool;
++	memcpy(p, prv->pool, reader_size + 2*B_CAS_BUFFER_MAX);
+ 	old_cardid = (uint8_t *)(prv->id.data);
+ 
+-	prv->reader = (LPTSTR)p;
+-	prv->sbuf = prv->pool + reader_size;
++	prv->reader = (LPTSTR)(p + reader_offset);
++	prv->sbuf = p + reader_size;
+ 	prv->rbuf = prv->sbuf + B_CAS_BUFFER_MAX;
+ 	prv->id.data = (int64_t *)(prv->rbuf + B_CAS_BUFFER_MAX);
+ 	prv->pwc.data = (B_CAS_PWR_ON_CTRL *)(prv->id.data + prv->id_max);
+ 	prv->pwc_max = max;
+ 
+-	memcpy(prv->reader, old_reader, reader_size);
+ 	memcpy(prv->id.data, old_cardid, cardid_size);
+ 
+ 	free(prv->pool);
+@@ -796,7 +858,7 @@ static int connect_card(B_CAS_CARD_PRIVATE_DATA *prv, LPCTSTR reader_name, int a
+ 	int m,n;
+ 
+ 	long ret;
+-	unsigned long rlen,protocol;
++	DWORD rlen,protocol;
+ 
+ 	uint8_t *p;
+ 
+@@ -850,6 +912,7 @@ static int connect_card(B_CAS_CARD_PRIVATE_DATA *prv, LPCTSTR reader_name, int a
+ 	prv->stat.bcas_card_id = load_be_uint48(p+8);
+ 	prv->stat.card_status = load_be_uint16(p+2);
+ 	prv->stat.ca_system_id = load_be_uint16(p+6);
++	prv->message_partition_length = p[15];
+ #endif
+ 
+ 	return 1;
+diff --git a/aribb25/b_cas_card.h b/aribb25/b_cas_card.h
+index b91d04a..891c906 100644
+--- a/aribb25/b_cas_card.h
++++ b/aribb25/b_cas_card.h
+@@ -61,6 +61,11 @@ typedef struct {
+ 	int (* proc_emm)(void *bcas, uint8_t *src, int len);
+ 
+ 	int (* set_acas_mode)(void *bcas, int enable);
++
++	/* Decode one addressed EMM individual message into caller-owned storage. */
++	int (* proc_emm_message)(void *bcas, const uint8_t *card_id,
++		uint8_t protocol, uint8_t broadcaster, uint8_t control,
++		const uint8_t *src, int len, uint8_t *dst, int *dst_len);
+ } B_CAS_CARD;
+ 
+ #ifdef __cplusplus
+@@ -74,6 +79,10 @@ extern "C" {
+ #endif
+ extern B_CAS_CARD *create_b_cas_card(void);
+ extern int override_card_reader_name_pattern(const TCHAR * name);
++/* Available when built with LIBARIBB61_SOURCE_DIR. */
++extern int b25_proxy_set_endpoint(const char *endpoint);
++extern B_CAS_CARD *create_proxy_b_cas_card(void);
++extern int override_proxy_card_reader_name_pattern(const TCHAR *name);
+ 
+ #ifdef __cplusplus
+ }
+diff --git a/aribb25/proxy_bridge.cpp b/aribb25/proxy_bridge.cpp
+new file mode 100644
+index 0000000..e323d7e
+--- /dev/null
++++ b/aribb25/proxy_bridge.cpp
+@@ -0,0 +1,97 @@
++#include <memory>
++#include <mutex>
++#include <unordered_map>
++#include "proxy/client.h"
++
++struct ProxyContext {
++    std::shared_ptr<CasProxyClient> client;
++    SCARDCONTEXT remote;
++};
++struct ProxyCard {
++    std::shared_ptr<CasProxyClient> client;
++    SCARDHANDLE remote;
++};
++static thread_local std::string proxy_host;
++static thread_local uint16_t proxy_port;
++static std::mutex proxy_mutex;
++static uintptr_t next_handle = 1;
++static std::unordered_map<SCARDCONTEXT, ProxyContext> contexts;
++static std::unordered_map<SCARDHANDLE, ProxyCard> cards;
++
++extern "C" {
++int b25_proxy_set_endpoint(const char *endpoint) {
++    auto address = casproxy::parseAddress(endpoint);
++    if (!address) return -1;
++    proxy_host = address->first;
++    proxy_port = address->second;
++    return 0;
++}
++
++LONG b25_proxy_establish_context(DWORD scope, LPCVOID reserved1, LPCVOID reserved2, LPSCARDCONTEXT context) {
++    try {
++        auto client = std::make_shared<CasProxyClient>(proxy_host, proxy_port);
++        SCARDCONTEXT remote = 0;
++        LONG status = client->scardEstablishContext(scope, reserved1, reserved2, &remote);
++        if (status != SCARD_S_SUCCESS) return status;
++        std::lock_guard<std::mutex> lock(proxy_mutex);
++        *context = static_cast<SCARDCONTEXT>(next_handle++);
++        contexts.emplace(*context, ProxyContext{client, remote});
++        return status;
++    }
++    catch (...) { return SCARD_F_INTERNAL_ERROR; }
++}
++LONG b25_proxy_release_context(SCARDCONTEXT context) {
++    try {
++        ProxyContext entry;
++        {
++            std::lock_guard<std::mutex> lock(proxy_mutex);
++            entry = contexts.at(context);
++            contexts.erase(context);
++        }
++        return entry.client->scardReleaseContext(entry.remote);
++    }
++    catch (...) { return SCARD_F_INTERNAL_ERROR; }
++}
++LONG b25_proxy_list_readers(SCARDCONTEXT context, LPCSTR groups, LPSTR readers, LPDWORD length) {
++    try {
++        ProxyContext entry;
++        { std::lock_guard<std::mutex> lock(proxy_mutex); entry = contexts.at(context); }
++        return entry.client->scardListReaders(entry.remote, groups, readers, length);
++    }
++    catch (...) { return SCARD_F_INTERNAL_ERROR; }
++}
++LONG b25_proxy_connect(SCARDCONTEXT context, LPCSTR reader, DWORD share, DWORD protocols, LPSCARDHANDLE card, LPDWORD active) {
++    try {
++        ProxyContext entry;
++        { std::lock_guard<std::mutex> lock(proxy_mutex); entry = contexts.at(context); }
++        SCARDHANDLE remote = 0;
++        LONG status = entry.client->scardConnect(entry.remote, reader, share, protocols, &remote, active);
++        if (status != SCARD_S_SUCCESS) return status;
++        std::lock_guard<std::mutex> lock(proxy_mutex);
++        *card = static_cast<SCARDHANDLE>(next_handle++);
++        cards.emplace(*card, ProxyCard{entry.client, remote});
++        return status;
++    }
++    catch (...) { return SCARD_F_INTERNAL_ERROR; }
++}
++LONG b25_proxy_disconnect(SCARDHANDLE card, DWORD disposition) {
++    try {
++        ProxyCard entry;
++        {
++            std::lock_guard<std::mutex> lock(proxy_mutex);
++            entry = cards.at(card);
++            cards.erase(card);
++        }
++        return entry.client->scardDisconnect(entry.remote, disposition);
++    }
++    catch (...) { return SCARD_F_INTERNAL_ERROR; }
++}
++LONG b25_proxy_transmit(SCARDHANDLE card, LPCSCARD_IO_REQUEST send_pci, LPCBYTE send, DWORD send_len, LPSCARD_IO_REQUEST recv_pci, LPBYTE recv, LPDWORD recv_len) {
++    try {
++        ProxyCard entry;
++        { std::lock_guard<std::mutex> lock(proxy_mutex); entry = cards.at(card); }
++        return entry.client->scardTransmit(entry.remote, send_pci, send, send_len, recv_pci, recv, recv_len);
++    }
++    catch (...) { return SCARD_F_INTERNAL_ERROR; }
++}
++}
+diff --git a/aribb25/proxy_card.c b/aribb25/proxy_card.c
+new file mode 100644
+index 0000000..6bb9d3f
+--- /dev/null
++++ b/aribb25/proxy_card.c
+@@ -0,0 +1,21 @@
++#include <winscard.h>
++
++extern __typeof__(SCardEstablishContext) b25_proxy_establish_context;
++extern __typeof__(SCardReleaseContext) b25_proxy_release_context;
++extern __typeof__(SCardListReaders) b25_proxy_list_readers;
++extern __typeof__(SCardConnect) b25_proxy_connect;
++extern __typeof__(SCardDisconnect) b25_proxy_disconnect;
++extern __typeof__(SCardTransmit) b25_proxy_transmit;
++
++#define SCardEstablishContext b25_proxy_establish_context
++#define SCardReleaseContext b25_proxy_release_context
++#define SCardListReaders b25_proxy_list_readers
++#define SCardConnect b25_proxy_connect
++#define SCardDisconnect b25_proxy_disconnect
++#define SCardTransmit b25_proxy_transmit
++/* A failed B-CAS probe must not reset an A-CAS used by other proxy clients. */
++#undef SCARD_RESET_CARD
++#define SCARD_RESET_CARD SCARD_LEAVE_CARD
++#define create_b_cas_card create_proxy_b_cas_card
++#define override_card_reader_name_pattern override_proxy_card_reader_name_pattern
++#include "b_cas_card.c"
+diff --git a/aribb25/td.c b/aribb25/td.c
+index c1350b1..9ec3740 100644
+--- a/aribb25/td.c
++++ b/aribb25/td.c
+@@ -31,6 +31,89 @@
+ #include "arib_std_b25_error_code.h"
+ #include "b_cas_card.h"
+ 
++#if !defined(_WIN32) && !defined(ENABLE_ARIB_STD_B1)
++static int mail_host_name(const char *value)
++{
++	const char *base = strrchr(value, '/');
++	base = base ? base + 1 : value;
++	return strcmp(value, "Mirakurun: Server") == 0 || strcmp(base, "mirakc") == 0 ||
++		strncmp(base, "mirakc-", 7) == 0;
++}
++
++#if defined(__APPLE__)
++#include <libproc.h>
++#include <sys/sysctl.h>
++
++static int mail_host_process(pid_t pid)
++{
++	int mib[] = { CTL_KERN, KERN_PROCARGS2, pid };
++	size_t size = 0;
++	if(sysctl(mib, 3, NULL, &size, NULL, 0) != 0 || size <= sizeof(int)) return 0;
++	char *buffer = malloc(size);
++	if(!buffer) return 0;
++	int matched = 0;
++	if(sysctl(mib, 3, buffer, &size, NULL, 0) == 0){
++		char *end = buffer + size;
++		char *argv = memchr(buffer + sizeof(int), 0, size - sizeof(int));
++		if(argv){
++			while(argv < end && !*argv) ++argv;
++			matched = memchr(argv, 0, (size_t)(end - argv)) != NULL && mail_host_name(argv);
++		}
++	}
++	free(buffer);
++	return matched;
++}
++#endif
++
++static int mail_host_ancestor(void)
++{
++	pid_t pid = getppid();
++	while(pid > 1){
++#if defined(__linux__)
++		char path[64], value[1024];
++		snprintf(path, sizeof(path), "/proc/%ld/cmdline", (long)pid);
++		FILE *file = fopen(path, "r");
++		if(!file) return 0;
++		size_t len = fread(value, 1, sizeof(value) - 1, file);
++		fclose(file);
++		value[len] = 0;
++		if(mail_host_name(value)) return 1;
++		snprintf(path, sizeof(path), "/proc/%ld/stat", (long)pid);
++		file = fopen(path, "r");
++		if(!file) return 0;
++		char *line = fgets(value, sizeof(value), file);
++		fclose(file);
++		char *end = line ? strrchr(value, ')') : NULL;
++		long parent;
++		if(!end || sscanf(end + 1, " %*c %ld", &parent) != 1) return 0;
++		pid = (pid_t)parent;
++#elif defined(__APPLE__)
++		struct proc_bsdinfo info;
++		if(proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, sizeof(info)) != sizeof(info)) return 0;
++		if(mail_host_process(pid)) return 1;
++		pid = (pid_t)info.pbi_ppid;
++#else
++		return 0;
++#endif
++	}
++	return 0;
++}
++
++static void mail_event(void *opaque, const ARIB_STD_B25_MAIL_MESSAGE *m)
++{
++	FILE *out = (FILE *)opaque;
++	fprintf(out, "{\"system\":\"B25\",\"caSystemId\":%u,\"cardId\":\"", m->ca_system_id);
++	for(int i = 0; i < 6; ++i) fprintf(out, "%02x", m->card_id[i]);
++	fprintf(out, "\",\"error\":%d,\"common\":%s,\"broadcasterId\":%u,\"messageId\":%u,"
++		"\"fixedMessageId\":%u,\"version\":%u,\"formatVersion\":%u,\"data\":\"",
++		m->error, m->common ? "true" : "false", m->broadcaster_id, m->message_id,
++		m->fixed_message_id, m->version, m->format_version);
++	for(uint32_t i = 0; i < m->size; ++i) fprintf(out, "%02x", m->data[i]);
++	fputs("\"}\n", out);
++	fflush(out);
++}
++#endif
++
+ typedef struct {
+ 	int32_t round;
+ 	int32_t strip;
+@@ -393,6 +476,15 @@ static void test_arib_std_b25(const TCHAR *src, const TCHAR *dst, OPTION *opt)
+ 		goto LAST;
+ 	}
+ 
++#if !defined(_WIN32) && !defined(ENABLE_ARIB_STD_B1)
++	if(mail_host_ancestor() && fcntl(4, F_GETFD) != -1){
++		FILE *mail = fdopen(4, "w");
++		if(mail == NULL || arib_std_b25_set_mail_callback(b25, mail_event, mail) < 0) goto LAST;
++		fputs("{\"ready\":true}\n", mail);
++		fflush(mail);
++	}
++#endif
++
+ #ifndef ENABLE_ARIB_STREAM_TEST
+ 	dfd = _topen(dst, _O_BINARY|_O_WRONLY|_O_SEQUENTIAL|_O_CREAT|_O_TRUNC, _S_IREAD|_S_IWRITE);
+ 	if(dfd < 0){
+diff --git a/tests/b_cas_card_test.c b/tests/b_cas_card_test.c
+new file mode 100644
+index 0000000..e76a85b
+--- /dev/null
++++ b/tests/b_cas_card_test.c
+@@ -0,0 +1,165 @@
++/* Scripted PC/SC boundary tests: no reader or subscription is required. */
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++#define SCardEstablishContext test_establish
++#define SCardReleaseContext test_release
++#define SCardListReaders test_readers
++#define SCardConnect test_connect
++#define SCardDisconnect test_disconnect
++#define SCardTransmit test_transmit
++#include "../aribb25/b_cas_card.c"
++
++#define CHECK(x) do { if (!(x)) { \
++    fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, #x); exit(1); \
++} } while (0)
++
++static int acas_only;
++static int transmissions;
++static int init_bcas, init_acas;
++static int id_count = 20, power_count = 20;
++static int emm_length = 8, emm_code = 0x2100, emm_sw = 0x9000;
++static int ecm_sw = 0x9000;
++static unsigned char last_command[261];
++static DWORD last_length;
++
++LONG test_establish(DWORD scope, const void *a, const void *b, SCARDCONTEXT *ctx) {
++    (void)scope; (void)a; (void)b; *ctx = 1; return SCARD_S_SUCCESS;
++}
++LONG test_release(SCARDCONTEXT ctx) { (void)ctx; return SCARD_S_SUCCESS; }
++LONG test_readers(SCARDCONTEXT ctx, LPCTSTR groups, LPTSTR readers, DWORD *length) {
++    /* First reader fails, exercising preservation of a nonzero reader offset. */
++    static const char names[] = "bad\0good\0";
++    (void)ctx; (void)groups;
++    if (readers) { CHECK(*length >= sizeof(names)); memcpy(readers, names, sizeof(names)); }
++    *length = sizeof(names); return SCARD_S_SUCCESS;
++}
++LONG test_connect(SCARDCONTEXT ctx, LPCTSTR reader, DWORD share, DWORD protocols,
++                  SCARDHANDLE *card, DWORD *protocol) {
++    (void)ctx; (void)share; (void)protocols;
++    if (!strcmp(reader, "bad")) return -1;
++    CHECK(!strcmp(reader, "good"));
++    *card = 1; *protocol = SCARD_PROTOCOL_T1; return SCARD_S_SUCCESS;
++}
++LONG test_disconnect(SCARDHANDLE card, DWORD disposition) {
++    (void)card; (void)disposition; return SCARD_S_SUCCESS;
++}
++LONG test_transmit(SCARDHANDLE card, const SCARD_IO_REQUEST *send_pci,
++                   const unsigned char *command, DWORD length,
++                   SCARD_IO_REQUEST *receive_pci, unsigned char *response, DWORD *size) {
++    DWORD n = 0;
++    (void)card; (void)send_pci; (void)receive_pci;
++    ++transmissions;
++    CHECK(length <= sizeof(last_command));
++    memcpy(last_command, command, length); last_length = length;
++    CHECK(*size >= 256); memset(response, 0, *size);
++    switch (command[1]) {
++    case 0x30:
++        if (command[3] == 0) ++init_bcas; else ++init_acas;
++        if (acas_only && command[3] == 0) return -1;
++        CHECK(command[3] == (acas_only ? 2 : 0));
++        n = 58; response[4] = 0x21; response[6] = 0; response[7] = 5; response[15] = 8;
++        break;
++    case 0x32:
++        CHECK(command[3] == (acas_only ? 1 : 0));
++        n = 9 + 10 * id_count; response[4] = 0x21; response[6] = id_count;
++        for (int i = 0; i < id_count; ++i) response[7 + 10*i + 7] = i + 1;
++        break;
++    case 0x80:
++        CHECK(command[3] == (acas_only ? 1 : 0));
++        CHECK(command[5] < power_count);
++        n = 20; response[4] = 0x21; response[6] = command[5];
++        response[7] = power_count - 1; response[8] = command[5] + 1;
++        response[9] = 0xea; response[10] = 0x60; response[12] = 1;
++        break;
++    case 0x34:
++        CHECK(command[3] == (acas_only ? 2 : 0));
++        CHECK(length == (DWORD)command[4] + 6);
++        n = 25; response[4] = 8; memset(response+6, 0x5a, 16);
++        response[23] = ecm_sw >> 8; response[24] = ecm_sw;
++        break;
++    case 0x36:
++        CHECK(command[3] == (acas_only ? 1 : 0));
++        CHECK(length == (DWORD)command[4] + 6);
++        n = emm_length; response[4] = emm_code >> 8; response[5] = emm_code;
++        response[6] = emm_sw >> 8; response[7] = emm_sw;
++        break;
++    case 0x38:
++        CHECK(command[3] == (acas_only ? 1 : 0));
++        CHECK(length == (DWORD)command[4] + 6 && command[4] <= 17);
++        n = 8 + command[4] - 9;
++        response[4] = 0x21;
++        memcpy(response + 6, command + 14, command[4] - 9);
++        response[n - 2] = 0x90;
++        break;
++    default: CHECK(0);
++    }
++    CHECK(n <= *size); *size = n; return SCARD_S_SUCCESS;
++}
++
++int main(void) {
++    B_CAS_CARD *card = create_b_cas_card();
++    B_CAS_ID ids;
++    B_CAS_PWR_ON_CTRL_INFO power;
++    B_CAS_ECM_RESULT ecm;
++    unsigned char payload[255];
++    memset(payload, 0xa5, sizeof(payload));
++    CHECK(card);
++    CHECK(card->get_pwr_on_ctrl(card, NULL) == B_CAS_CARD_ERROR_INVALID_PARAMETER);
++    CHECK(override_card_reader_name_pattern(NULL) == -1);
++    acas_only = 1;
++    CHECK(card->init(card) == 0);
++    CHECK(init_bcas == 1 && init_acas == 1);
++    CHECK(card->get_id(card, &ids) == 0 && ids.count == 20);
++    for (int i = 0; i < ids.count; ++i) CHECK(ids.data[i] == i+1);
++    CHECK(card->get_pwr_on_ctrl(card, &power) == 0 && power.count == 20);
++    for (int i = 0; i < power.count; ++i) CHECK(power.data[i].broadcaster_group_id == i+1);
++    for (int i = 0; i < 20; ++i) CHECK(private_data(card)->id.data[i] == i+1);
++    /* Growing IDs again must retain power metadata and the current response. */
++    id_count = 30;
++    CHECK(card->get_id(card, &ids) == 0 && ids.count == 30);
++    CHECK(private_data(card)->pwc.count == 20);
++    CHECK(private_data(card)->pwc.data[19].broadcaster_group_id == 20);
++    CHECK(!strcmp(private_data(card)->reader, "good"));
++    CHECK(card->proc_ecm(card, &ecm, payload, 255) == 0);
++    CHECK(last_length == 261 && last_command[4] == 255 && last_command[260] == 0);
++    CHECK(ecm.return_code == 0x0800 && ecm.scramble_key[15] == 0x5a);
++    ecm_sw = 0x6400;
++    CHECK(card->proc_ecm(card, &ecm, payload, 1) == B_CAS_CARD_ERROR_TRANSMIT_FAILED);
++    ecm_sw = 0x6581;
++    CHECK(card->proc_ecm(card, &ecm, payload, 1) == B_CAS_CARD_ERROR_TRANSMIT_FAILED);
++    ecm_sw = 0x9000;
++    CHECK(card->proc_emm(card, payload, 255) == 0);
++    unsigned char decoded[32], id[6] = {1, 2, 3, 4, 5, 6};
++    int decoded_length = sizeof(decoded);
++    CHECK(card->proc_emm_message(card, id, 1, 2, 2, payload, 19, decoded, &decoded_length) == 0);
++    CHECK(decoded_length == 19 && !memcmp(decoded, payload, 19));
++    int before = transmissions;
++    const int invalid_lengths[] = {-1, 0, 256, 4096, 2147483647};
++    for (unsigned i = 0; i < sizeof(invalid_lengths)/sizeof(invalid_lengths[0]); ++i) {
++        CHECK(card->proc_ecm(card, &ecm, payload, invalid_lengths[i]) == B_CAS_CARD_ERROR_INVALID_PARAMETER);
++        CHECK(card->proc_emm(card, payload, invalid_lengths[i]) == B_CAS_CARD_ERROR_INVALID_PARAMETER);
++    }
++    CHECK(transmissions == before);
++    emm_length = 6;
++    CHECK(card->proc_emm(card, payload, 1) == B_CAS_CARD_ERROR_TRANSMIT_FAILED);
++    CHECK(transmissions == before + 3);
++    emm_length = 8; emm_code = 0xa101;
++    CHECK(card->proc_emm(card, payload, 1) == B_CAS_CARD_ERROR_TRANSMIT_FAILED);
++    emm_code = 0x2100; emm_sw = 0x6581;
++    CHECK(card->proc_emm(card, payload, 1) == B_CAS_CARD_ERROR_TRANSMIT_FAILED);
++    emm_sw = 0x9000;
++    CHECK(card->proc_emm(card, payload, 1) == 0);
++    /* Reinitialize the same object with a B-CAS reader, then grow both arrays. */
++    acas_only = 0;
++    CHECK(card->init(card) == 0);
++    CHECK(private_data(card)->id.count == 0 && private_data(card)->pwc.count == 0);
++    CHECK(card->get_pwr_on_ctrl(card, &power) == 0 && power.count == 20);
++    CHECK(card->get_id(card, &ids) == 0 && ids.count == 30);
++    CHECK(card->proc_ecm(card, &ecm, payload, 1) == 0);
++    CHECK(card->proc_emm(card, payload, 1) == 0);
++    card->release(card);
++    puts("B25 card regression passed");
++    return 0;
++}
+diff --git a/tests/mail_cli_fake.c b/tests/mail_cli_fake.c
+new file mode 100644
+index 0000000..dc5d20a
+--- /dev/null
++++ b/tests/mail_cli_fake.c
+@@ -0,0 +1,55 @@
++#include <stdlib.h>
++#include <string.h>
++#include "b_cas_card.h"
++
++static void release_card(void *card) { free(card); }
++static int init_card(void *card) { (void)card; return 0; }
++static int init_status(void *card, B_CAS_INIT_STATUS *status) {
++    (void)card;
++    memset(status, 0, sizeof(*status));
++    status->ca_system_id = 5;
++    status->bcas_card_id = 0x010203040506LL;
++    return 0;
++}
++static int card_id(void *card, B_CAS_ID *ids) {
++    static int64_t id = 0x010203040506LL;
++    (void)card;
++    ids->data = &id;
++    ids->count = 1;
++    return 0;
++}
++static int power(void *card, B_CAS_PWR_ON_CTRL_INFO *info) {
++    (void)card;
++    info->data = NULL;
++    info->count = 0;
++    return 0;
++}
++static int ecm(void *card, B_CAS_ECM_RESULT *result, uint8_t *data, int len) {
++    (void)card; (void)data; (void)len;
++    memset(result, 0, sizeof(*result));
++    result->return_code = 0x0800;
++    return 0;
++}
++static int emm(void *card, uint8_t *data, int len) { (void)card; (void)data; (void)len; return 0; }
++static int decode(void *card, const uint8_t *id, uint8_t protocol, uint8_t broadcaster,
++                  uint8_t control, const uint8_t *src, int len, uint8_t *dst, int *dst_len) {
++    (void)card; (void)id; (void)protocol; (void)broadcaster; (void)control;
++    if (*dst_len < len) return -1;
++    memcpy(dst, src, len);
++    *dst_len = len;
++    return 0;
++}
++
++B_CAS_CARD *create_fixture_b_cas_card(void) {
++    B_CAS_CARD *card = calloc(1, sizeof(*card));
++    if (!card) return NULL;
++    card->release = release_card;
++    card->init = init_card;
++    card->get_init_status = init_status;
++    card->get_id = card_id;
++    card->get_pwr_on_ctrl = power;
++    card->proc_ecm = ecm;
++    card->proc_emm = emm;
++    card->proc_emm_message = decode;
++    return card;
++}
+diff --git a/tests/mail_section_test.c b/tests/mail_section_test.c
+new file mode 100644
+index 0000000..613916e
+--- /dev/null
++++ b/tests/mail_section_test.c
+@@ -0,0 +1,98 @@
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include "../aribb25/arib_std_b25.c"
++
++#define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
++
++static int received, decryptions;
++static uint8_t result[32];
++static uint32_t result_size;
++
++static uint32_t section_crc(const uint8_t *data, size_t length)
++{
++    uint32_t crc = 0xffffffffU;
++    for(size_t i = 0; i < length; ++i){
++        crc ^= (uint32_t)data[i] << 24;
++        for(int bit = 0; bit < 8; ++bit)
++            crc = (crc & 0x80000000U) ? (crc << 1) ^ 0x04c11db7U : crc << 1;
++    }
++    return crc;
++}
++
++static void on_mail(void *opaque, const ARIB_STD_B25_MAIL_MESSAGE *message)
++{
++    (void)opaque;
++    CHECK(message->error == 0);
++    ++received;
++    result_size = message->size;
++    memcpy(result, message->data, message->size);
++}
++
++static int decode(void *card, const uint8_t *id, uint8_t protocol, uint8_t broadcaster,
++                  uint8_t control, const uint8_t *src, int len, uint8_t *dst, int *dst_len)
++{
++    (void)card; (void)id; (void)protocol; (void)broadcaster; (void)control;
++    CHECK(*dst_len >= len);
++    memcpy(dst, src, len);
++    *dst_len = len;
++    ++decryptions;
++    return 0;
++}
++
++int main(void)
++{
++    ARIB_STD_B25_PRIVATE_DATA state = {0};
++    B_CAS_CARD card = {0};
++    int64_t id = 0x010203040506LL;
++    state.ca_system_id = 5;
++    state.casid.data = &id;
++    state.casid.count = 1;
++    state.bcas = &card;
++    card.proc_emm_message = decode;
++    state.mail_callback = on_mail;
++    uint8_t individual[] = {1,2,3,4,5,6,0,7,0xff,2,3,2,1,2,3,0,0,0,0};
++    TS_SECTION section = {0};
++    section.data = individual;
++    section.tail = individual + sizeof(individual);
++    CHECK(proc_emm_message(&state, &section) == 0);
++    CHECK(received == 1 && decryptions == 0 && result_size == 3 && result[0] == 1);
++    individual[8] = 1;
++    CHECK(proc_emm_message(&state, &section) == 0);
++    CHECK(received == 2 && decryptions == 1 && result_size == 3 && result[2] == 3);
++    individual[0] = 9;
++    CHECK(proc_emm_message(&state, &section) == 0 && received == 2);
++    uint8_t common[] = {2,0,0,0,0,0,1,0,2,0x1a,0,0,0,0,0};
++    section.hdr.table_id_extension = 12;
++    section.data = common;
++    section.tail = common + sizeof(common);
++    CHECK(proc_emm_message(&state, &section) == 0);
++    CHECK(received == 3 && result_size == 2 && result[0] == 0x1a);
++
++    /* Feed an actual section through the existing TS section assembler and EMM dispatcher. */
++    uint8_t packet[188];
++    memset(packet, 0xff, sizeof(packet));
++    packet[0] = 0;
++    uint8_t *raw = packet + 1;
++    const uint8_t header[] = {0x85,0xb0,24,0,0,0xc1,0,0};
++    memcpy(raw, header, sizeof(header));
++    individual[0] = 1;
++    individual[8] = 0xff;
++    memcpy(raw + sizeof(header), individual, 15);
++    uint32_t crc = section_crc(raw, 23);
++    raw[23] = (uint8_t)(crc >> 24);
++    raw[24] = (uint8_t)(crc >> 16);
++    raw[25] = (uint8_t)(crc >> 8);
++    raw[26] = (uint8_t)crc;
++    TS_HEADER ts = {0};
++    ts.pid = 0x123;
++    ts.payload_unit_start_indicator = 1;
++    state.emm = create_ts_section_parser();
++    CHECK(state.emm != NULL);
++    CHECK(state.emm->put(state.emm, &ts, packet, sizeof(packet)) == 0);
++    CHECK(state.emm->get_count(state.emm) == 1);
++    CHECK(proc_emm(&state) == 0);
++    CHECK(received == 4 && result_size == 3 && result[0] == 1);
++    state.emm->release(state.emm);
++    return 0;
++}
+-- 
+2.56.1
+

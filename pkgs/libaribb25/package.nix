@@ -11,14 +11,16 @@
 
 stdenv.mkDerivation {
   pname = "libaribb25";
-  version = "0.2.10-unstable-2026-12-11";
+  version = "0.2.10-unstable-2026-12-05";
 
   src = fetchFromGitHub {
-    owner = "makeding";
+    owner = "tsukumijima";
     repo = "libaribb25";
-    rev = "cac3f4b014ebb470de3603baa86055de83b1130d";
-    hash = "sha256-839Oo7KQjrKOjpnc+K4HV3t6XYGhN7LlTU/BEFI1GIY=";
+    rev = "0676da1cb1e43792555e127a6c062363af7d35c7";
+    hash = "sha256-1Ro9quedX3aSnIhPhxlGbNw4wZyWyhoJmhaWjXDJEO4=";
   };
+
+  patches = [ ./mail-events.patch ];
 
   nativeBuildInputs = [
     cmake
@@ -33,7 +35,7 @@ stdenv.mkDerivation {
   CXXFLAGS = "-std=c++20";
   meta = {
     description = "Cross-platform ARIB STD-B1 and ARIB STD-B25 decoder library";
-    homepage = "https://github.com/makeding/libaribb25";
+    homepage = "https://github.com/tsukumijima/libaribb25";
     license = lib.licenses.asl20;
     platforms = lib.platforms.all;
     maintainers = [ lib.maintainers.huggy ];
