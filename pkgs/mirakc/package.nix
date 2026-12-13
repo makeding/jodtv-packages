@@ -12,15 +12,15 @@
 
 rustPlatform.buildRustPackage (finalAttrs: rec {
   pname = "mirakc";
-  version = "3.4.95";
+  version = "3.4.96";
 
   src = fetchFromGitHub {
     owner = "mirakc";
     repo = "mirakc";
     tag = version;
-    hash = "sha256-tD2A/KviqgOlL6eFSdmxnn8O0+ph0+PQr/f0Hlj4izU=";
+    hash = "sha256-dH860WIybIsVi3YOWGVpFMksDzR/wDfzqw4dp/YPaIo=";
   };
-  cargoHash = "sha256-zCL8vAvyX5M/H9sUk/23TWbspMaD9HmFfAzB+1wS+5o=";
+  cargoHash = "sha256-PixfKO1hcWKqlg6Ry05t+v5KmfMeGssJPiG8KTx0IlY=";
 
   # The workspace also contains the optional FUSE timeshift filesystem.
   cargoBuildFlags = [

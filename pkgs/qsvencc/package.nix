@@ -24,13 +24,13 @@
 
 stdenv.mkDerivation rec {
   pname = "qsvencc";
-  version = "8.39";
+  version = "8.40";
 
   src = fetchFromGitHub {
     owner = "rigaya";
     repo = "QSVEnc";
     rev = version;
-    hash = "sha256-gRXYaLq4WjH3SP2xh/DpqUu2r15Ce/0kwnZ8gPm6eDU=";
+    hash = "sha256-IhXdyfFGzgf3ZV3MTMXNIqy1wn9B1tRymjJioNpLWc0=";
     fetchSubmodules = true;
   };
 
