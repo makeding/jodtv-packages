@@ -21,7 +21,7 @@ SUBPACKAGES = {"honomitv": "frontend", "konomitv": "frontend",
                "nvencc": "sourceBuild"}
 ALIASES = {"epgstation": "epgstation-h"}
 # A865R has a verified extracted SYS checksum; mAgicVISION pins its public source and FW release together.
-EXCLUDED = {"a865r-firmware", "magicvision", "magicvision-firmware", "ffmpeg-libaribtlv", "edcb-wine", "px4-drv"}
+EXCLUDED = {"a865r-firmware", "magicvision", "magicvision-firmware", "ffmpeg-libaribtlv", "edcb-wine", "px4-drv", "libaribb61"}
 MANIFESTS = {
     "epgstation-h": ("package.json", "json"),
     "epgstation-upstream": ("package.json", "json"),

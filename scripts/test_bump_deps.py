@@ -60,7 +60,7 @@ class BumpTests(unittest.TestCase):
             self.assertEqual(bump.native_system(), "aarch64-darwin")
 
     def test_daily_workflow_updates_maintained_software(self):
-        maintained = {"epgstation-h", "hiraku", "honomitv", "libaribb61", "libaribtlv",
+        maintained = {"epgstation-h", "hiraku", "honomitv", "libaribtlv",
                       "librw5100", "mirakurun", "pcsc-rw5100", "recisdb", "tsreplace"}
         workflow = (bump.ROOT / ".github/workflows/bump-packages.yml").read_text()
         command = shlex.split(workflow.split("--command ", 1)[1].splitlines()[0])

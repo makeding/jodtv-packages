@@ -25,18 +25,6 @@ let
       ];
 in
 {
-  # Run the Rust B61 stream wrapper against the packaged external C library.
-  recisdb-b61 = public.recisdb.overrideAttrs (old: {
-    pname = "recisdb-b61-wrapper";
-    cargoBuildFeatures = [ ];
-    cargoCheckFeatures = [ ];
-    buildAndTestSubdir = "b61-sys";
-    buildInputs = [ pkgs.libaribb61 ];
-    installPhase = "touch $out";
-    meta = old.meta // {
-      platforms = lib.platforms.unix;
-    };
-  });
   # The release archive must report its version without a Git checkout.
   qsvencc-source-version = public.qsvencc.overrideAttrs (old: {
     pname = "qsvencc-source-version";
@@ -68,9 +56,9 @@ in
   dependency-injection =
     assert injectable;
     assert !(hasInput public.recisdb pkgs.pcsclite);
-    assert hasInput public.recisdb pkgs.libaribb61;
-    assert hasInput (public.recisdb.override { libaribb61 = marker; }) marker;
-    assert !(hasInput (public.recisdb.override { libaribb61 = marker; }) pkgs.libaribb61);
+    assert !(hasInput public.recisdb pkgs.libaribb61);
+    assert hasInput (public.recisdb.override { withB61 = true; libaribb61 = marker; }) marker;
+    assert !(hasInput (public.recisdb.override { withB61 = true; libaribb61 = marker; }) pkgs.libaribb61);
     assert
       !pkgs.stdenv.hostPlatform.isLinux || hasInput public.recisdb (lib.getDev public.recisdb.libdvbv5);
     assert public.recisdb.buildNoDefaultFeatures;
@@ -78,7 +66,6 @@ in
       public.recisdb.buildFeatures == (
         [
           "bg-runtime"
-          "b61"
         ]
         ++ lib.optional pkgs.stdenv.hostPlatform.isLinux "dvb"
       );

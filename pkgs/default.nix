@@ -19,7 +19,7 @@ in
   konomitv = callPackage ./konomitv/package.nix {
     inherit (inputs) pyproject-nix uv2nix pyproject-build-systems;
   };
-  libaribb25 = callPackage ./libaribb25/package.nix { };
+  libaribb25 = callPackage ./libaribb25/package.nix { libaribb61 = null; };
   libaribb61 = callPackage ./libaribb61/package.nix { };
   libaribtlv = callPackage ./libaribtlv/package.nix { };
   librw5100 = callPackage ./librw5100/package.nix { };
@@ -36,7 +36,7 @@ in
   psisimux = callPackage ./psisimux/package.nix { };
   px4-drv = callPackage ./px4-drv/package.nix { };
   qsvencc = callPackage ./qsvencc/package.nix { };
-  recisdb = callPackage ./recisdb/package.nix { };
+  recisdb = callPackage ./recisdb/package.nix { libaribb61 = null; };
   tsreadex = callPackage ./tsreadex/package.nix { };
   tsreplace = callPackage ./tsreplace/package.nix { };
 }

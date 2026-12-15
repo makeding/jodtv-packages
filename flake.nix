@@ -84,7 +84,7 @@
             else
               builtins.attrNames all;
         in
-        lib.getAttrs names all // {
+        lib.getAttrs (lib.subtractLists [ "libaribb61" ] names) all // {
           bump-nix-update = (pkgsFor system).nix-update;
         }
       );

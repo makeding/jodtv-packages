@@ -7,6 +7,7 @@
   libaribb61,
   v4l-utils,
   libaribb25,
+  withB61 ? false,
 }:
 let
   recisdbDvb =
@@ -28,8 +29,8 @@ rustPlatform.buildRustPackage {
   buildNoDefaultFeatures = true;
   buildFeatures = [
     "bg-runtime"
-    "b61"
   ]
+  ++ lib.optional withB61 "b61"
   ++ lib.optional stdenv.hostPlatform.isLinux "dvb";
   nativeBuildInputs = [
     pkg-config
@@ -37,8 +38,8 @@ rustPlatform.buildRustPackage {
   ];
   buildInputs = [
     libaribb25
-    libaribb61
   ]
+  ++ lib.optional withB61 libaribb61
   ++ lib.optionals stdenv.hostPlatform.isLinux [
     recisdbDvb
   ];

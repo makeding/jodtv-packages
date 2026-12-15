@@ -4,6 +4,23 @@
 
 日本のデジタルテレビ放送向けパッケージと、再利用可能な NixOS モジュールです。
 
+## mirakc-ui
+
+mirakc の番組表、録画予約、ライブ視聴用 Web UI を利用できます。
+`services.mirakc.enable = true;` の場合は既定で有効になり、
+`services.mirakc-ui.enable = false;` で無効にできます。
+mirakc のチャンネルとチューナーは `services.mirakc.settings` に設定します。
+
+```nix
+services.mirakc-ui = {
+  mirakcUrl = "http://127.0.0.1:40772";
+  port = 8000;
+};
+```
+
+設定と録画ルールは `/var/lib/mirakc-ui` に保存されます。外部から接続する場合は
+必要に応じて `openFirewall = true;` を指定してください。
+
 ## NixOS flake から使う
 
 ```nix
@@ -25,7 +42,7 @@ dtv.hirakud.enable = true;
 
 `packages` モジュールはパッケージの overlay を追加します。個別のサービスモジュールは
 パッケージセットを利用側に委ねるため、既存の overlay やローカル override の適用順を
-維持できます。モジュールをインポートするだけではサービスは有効になりません。
+維持できます。mirakc-ui は mirakc の有効化に連動し、ほかのサービスは個別に有効化します。
 flake input の `nixpkgs` はこのリポジトリの固定版を使います。利用側の `nixpkgs` に
 `follows` させると、上記の独立パッケージ出力は CI と異なる derivation になり、
 バイナリキャッシュが一致しないことがあります。overlay とモジュールは利用側の
@@ -51,7 +68,7 @@ PT3、上流版 PX4、mAgicVISION、Siano、TBS6812、A865R のドライバー�
 DTV モジュールでは同じ定義を利用先のカーネルに合わせてビルドします。
 
 `packages.x86_64-linux` はすべてのパッケージを公開します。`aarch64-linux` では
-以下のアーキテクチャ固有の 4 パッケージを除外しています。`aarch64-darwin` では Hiraku、libaribb61、libaribtlv、
+以下のアーキテクチャ固有の 4 パッケージを除外しています。`aarch64-darwin` では Hiraku、libaribtlv、
 PSI/SI ツール、mmt2ts、tsreadex、tsreplace、FFmpeg パッチセットを公開します。
 ソースの取得を伴うパッケージが無関係なツールの評価まで要求しないよう、公開する一覧を
 明示しています。出力が存在することは、そのプラットフォームでビルド済みであることを
@@ -326,30 +343,17 @@ BS/CS/C 形式はそのまま渡します。`b25 = false` は `--no-decode`、
 `/dev/dvb/adapterN/frontend0` に変換し、デバイスパスはそのまま渡します。
 BS4K は `--b61` と `argsBS4K`（`--cas-proxy` など）を渡します。
 
-外部 `libaribb25` と `libaribb61` を必須とし、内蔵ライブラリへのフォールバックはありません。
+`libaribb25` は Nix が既定のパッケージを自動的に依存関係として提供します。
+別の実装を使う場合は `recisdb.override { libaribb25 = myB25Library; }` で差し替えられます。
 差し替え先には SIMD を含む上流 B25 ABI が必要です。既定 feature を無効化し、
-`bg-runtime`、`b61` と Linux の `dvb` を有効にします。
-`recisdb.override { libaribb61 = myB61Library; }` で B61 を独立して差し替えられます。
-`decode --b61` と実験的な DVB ISDB-S3 選局に対応します。デコーダーの既定値は変更しません。
+`bg-runtime` と Linux の `dvb` を有効にします。実験的な B61 は既定で無効です。
+`recisdb.override { withB61 = true; libaribb61 = myB61Library; }` で外部 B61 ライブラリを指定できます。
+BS4K のデコードにはこの設定が必要です。
+`libaribb25.override { libaribb61 = myB61Library; }` を recisdb の `libaribb25` 引数に渡します。
 独自のカードリーダー優先機能（`--card`）は使えません。
 
 汎用 `driver = "dvb"` の Mirakurun tuner は、標準の DVBv5 選局に限り `recisdb session`
 を使います。切台時は同じ frontend を開いたまま demux/reader とチャンネルごとのデコーダー状態を作り直し、recisdb プロセスを再起動しません。明示的な `command` を指定した tuner、標準 DVB 以外、Hirakud の録画モードは従来の `recisdb tune` 経路を使います。BS4K は既存の `commandBS4K` / B61 経路のままです。
-
-## libaribb61
-
-Linux/macOS 向けの独立した MMT/TLV ACAS デスクランブルライブラリです。
-パッケージ一覧と overlay で公開し、`nix build .#libaribb61` でビルドできます。
-ヘッダー `aribb61/arib_std_b61.h`、共有ライブラリ、pkg-config 用の
-`libaribb61.pc` をインストールします。C API は B25 に似ていますが ABI 互換ではありません。
-`recisdb` の `--b61` はこの共有ライブラリを使用します。
-利用側で `recisdb.override { libaribb61 = myB61Library; }` により差し替えられます。
-上流の core/C API テストと
-インストール済みライブラリへの C API リンクを検証します。カード/プロキシや
-実放送のデスクランブルは別途実機での検証が必要です。
-
-TBS6812 の各物理チューナーは GR と BS/CS/BS4K を排他的に設定します。
-GR と衛星モードの混在は評価時に拒否します。2 つのチューナーは個別に選択できます。
 
 ## BS4K のメディア処理
 

@@ -84,7 +84,7 @@ builds the same definition against the consumer's kernel. Other kernel-driver
 derivations remain private to the module interface.
 
 `packages.x86_64-linux` exposes the full package set. The aarch64-linux output
-omits the four architecture-specific bundles/encoders listed below. The aarch64-darwin output contains Hiraku, libaribb61, libaribtlv, PSI/SI tools,
+omits the four architecture-specific bundles/encoders listed below. The aarch64-darwin output contains Hiraku, libaribtlv, PSI/SI tools,
 mmt2ts, tsreadex, tsreplace and the FFmpeg patchset. Output lists are explicit to keep
 source-dependent packages from forcing evaluation of unrelated tools.
 An output's presence is not a claim that it was built on that platform. HonomiTV and the FFmpeg patchset require source-dependent evaluation;
@@ -412,12 +412,13 @@ Hirakud use this adapter. Decoding and stripping stay enabled by default;
 Numeric DVB device IDs map to `/dev/dvb/adapterN/frontend0`; device paths pass
 through unchanged. BS4K adds `--b61` and passes `argsBS4K` (including `--cas-proxy`).
 
-The package disables upstream default features and enables `bg-runtime`, `b61`
-and Linux `dvb` support. Both `libaribb25` and `libaribb61` are package arguments
-resolved through pkg-config, with no bundled fallback. The B25 library must provide
-the upstream ABI (including SIMD support). `recisdb.override { libaribb61 = myB61Library; }`
-replaces B61 independently. The CLI provides `decode --b61` and experimental DVB
-ISDB-S3 tuning; decoder defaults stay unchanged.
+The package enables `bg-runtime` and Linux `dvb` support; B61 is disabled by default.
+Use `recisdb.override { withB61 = true; libaribb61 = myB61Library; }` to supply an
+external B61 library for BS4K decoding. For B25 CAS proxy support, also pass a
+`libaribb25` built with `libaribb25.override { libaribb61 = myB61Library; }`.
+Nix supplies the default `libaribb25` automatically; use
+`recisdb.override { libaribb25 = myB25Library; }` to replace it. The replacement
+must provide the upstream B25 ABI, including SIMD support.
 The upstream prioritized-card-reader extension is disabled; `--card` selection
 is therefore unavailable. Private library implementations remain consumer-owned.
 
@@ -430,15 +431,16 @@ one-shot `recisdb tune` path. BS4K keeps its existing `commandBS4K`/B61 path.
 ## libaribb61
 
 `libaribb61` is an independent streaming MMT/TLV ACAS descrambler library,
-exported through the package set and overlay on Linux and macOS. It installs
+whose package definition remains in the overlay. The unavailable source is excluded
+from the normal package list and automatic updates. It installs
 `aribb61/arib_std_b61.h`, the shared library and `libaribb61.pc` for pkg-config
-consumers. Build it with `nix build .#libaribb61`. Its C API resembles B25 but is
+consumers. Its C API resembles B25 but is
 not ABI compatible. `recisdb` links this library for `--b61`. The library can be
 replaced by a consumer overlay:
 
 ```nix
 final: prev: {
-  recisdb = prev.recisdb.override { libaribb61 = final.myB61Library; };
+  recisdb = prev.recisdb.override { withB61 = true; libaribb61 = final.myB61Library; };
 }
 ```
 

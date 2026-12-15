@@ -29,7 +29,7 @@ stdenv.mkDerivation {
   buildInputs = [
     pcsclite
   ] ++ lib.optional stdenv.hostPlatform.isLinux asio;
-  cmakeFlags = lib.optional stdenv.hostPlatform.isLinux "-DLIBARIBB61_SOURCE_DIR=${libaribb61.src}";
+  cmakeFlags = lib.optional (stdenv.hostPlatform.isLinux && libaribb61 != null) "-DLIBARIBB61_SOURCE_DIR=${libaribb61.src}";
 
   enableParallelBuilding = true;
   CXXFLAGS = "-std=c++20";
