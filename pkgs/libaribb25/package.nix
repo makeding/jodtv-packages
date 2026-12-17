@@ -11,7 +11,7 @@
 
 stdenv.mkDerivation {
   pname = "libaribb25";
-  version = "0.2.10-unstable-2026-12-05";
+  version = "0.2.10-unstable-2026-10-22";
 
   src = fetchFromGitHub {
     owner = "tsukumijima";

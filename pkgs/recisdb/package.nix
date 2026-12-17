@@ -18,12 +18,12 @@ let
 in
 rustPlatform.buildRustPackage {
   pname = "recisdb";
-  version = "1.4.0-unstable-2026-12-11";
+  version = "1.4.0-unstable-2026-12-15";
   src = fetchFromGitHub {
     owner = "makeding";
     repo = "recisdb-rs";
-    rev = "da05ded476736deb4abaa2e63c60e5a9d20f2255";
-    hash = "sha256-P1YwDIPS9LLprtebyuefoJ41yxHwCF8avgMHCGT4Sg4=";
+    rev = "3728930110b54fbbf096a333b26972490f726093";
+    hash = "sha256-/QcOt4KAaBx8KigZWW9bbPDgVE4WLbCWHDMxHAzmDm8=";
   };
   cargoHash = "sha256-gF573BqFFlwDKgPe1vtCG2i+0zOoW36QV+Pdwn/CW44=";
   buildNoDefaultFeatures = true;

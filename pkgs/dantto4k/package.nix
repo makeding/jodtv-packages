@@ -10,13 +10,13 @@
 
 stdenv.mkDerivation rec {
   pname = "dantto4k";
-  version = "unstable-2026-11-01";
+  version = "unstable-2026-12-15";
 
   src = fetchFromGitHub {
     owner = "nekohkr";
     repo = "dantto4k";
-    rev = "9f0e97f7eed23ac8f1f39cd8408b4767b34fd73a";
-    hash = "sha256-XI3UoWZjAI1yixuLc6oF2DRNeV5FVGU7Ly8vFQyMR3U=";
+    rev = "6bf8cdfdc1dd4f0723956970cf4ed3533c67067b";
+    hash = "sha256-rYShWZaytH2dWIreS2Lz+aoMq8Almh+gDesIiH9OOTw=";
   };
 
   asioSrc = fetchFromGitHub {

@@ -10,17 +10,17 @@
 
 buildNpmPackage {
   pname = "mirakc-ui";
-  version = "unstable-2026-12-10";
+  version = "unstable-2026-12-16";
 
   src = fetchFromGitHub {
     owner = "ansanloms";
     repo = "mirakc-ui";
-    rev = "8ae5fbc4f04a96e493ec9674c77c81ac01e50e5b";
-    hash = "sha256-hinX9gug8tKZ1ENLhmXRVGW7ysqkKFbPyIn+zsAtgX4=";
+    rev = "94affc07cb4957523ae4922fcfc075d2badcf033";
+    hash = "sha256-ars8G+HsiYPQnDGARN5DeqhGXTv+MEV2ONUnUVoewrc=";
   };
 
   nodejs = nodejs_26;
-  npmDepsHash = "sha256-qCsbPkH9r6661cRc7psSl94yBgTdmh0h93tp7aIrOjA=";
+  npmDepsHash = "sha256-cSkcvUJhEtoSDSdMe40CqCAdiJN1PgmMzPdu4U3QZRM=";
   nativeBuildInputs = [ makeWrapper ];
 
   installPhase = ''
