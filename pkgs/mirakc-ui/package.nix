@@ -10,13 +10,13 @@
 
 buildNpmPackage {
   pname = "mirakc-ui";
-  version = "unstable-2026-12-16";
+  version = "unstable-2026-12-17";
 
   src = fetchFromGitHub {
     owner = "ansanloms";
     repo = "mirakc-ui";
-    rev = "94affc07cb4957523ae4922fcfc075d2badcf033";
-    hash = "sha256-ars8G+HsiYPQnDGARN5DeqhGXTv+MEV2ONUnUVoewrc=";
+    rev = "081e371324895a83b0f7068762de0c25c4c5792b";
+    hash = "sha256-h1mHxAOuSc/vmLMvIi9jM/uf3nFfw4GhXf0IIwqR3rs=";
   };
 
   nodejs = nodejs_26;
