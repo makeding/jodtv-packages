@@ -15,7 +15,7 @@ from urllib.parse import quote, urlencode, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 # These track release tags; other packages track their default branch.
-RELEASES = {"mirakc", "mmt2ts", "intel-media-sdk-h", "qsvencc", "psisimux", "tsreadex", "amatsukaze", "nvencc"}
+RELEASES = {"mirakc", "intel-media-sdk-h", "qsvencc", "psisimux", "tsreadex", "amatsukaze", "nvencc"}
 SUBPACKAGES = {"honomitv": "frontend", "konomitv": "frontend",
                "epgstation-h": "clientDir", "epgstation-upstream": "clientDir",
                "nvencc": "sourceBuild"}

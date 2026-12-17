@@ -85,7 +85,7 @@ derivations remain private to the module interface.
 
 `packages.x86_64-linux` exposes the full package set. The aarch64-linux output
 omits the four architecture-specific bundles/encoders listed below. The aarch64-darwin output contains Hiraku, libaribtlv, PSI/SI tools,
-mmt2ts, tsreadex, tsreplace and the FFmpeg patchset. Output lists are explicit to keep
+tsreadex, tsreplace and the FFmpeg patchset. Output lists are explicit to keep
 source-dependent packages from forcing evaluation of unrelated tools.
 An output's presence is not a claim that it was built on that platform. HonomiTV and the FFmpeg patchset require source-dependent evaluation;
 `--option allow-import-from-derivation false` reports those requirements explicitly.
@@ -102,20 +102,9 @@ encoders are unavailable there. The four excluded packages are `edcb-wine` (Wind
 and `qsvencc` (Intel stack), and `nvencc` (amd64 bundle and x86 CUDA source setup).
 CI build success does not verify tuner, smart-card or GPU operation.
 
-`nix build .#mmt2ts` builds the standalone Linux/macOS package containing
-`mmt2ts`, `ts2mmt` and `mmtcut` for MMT/TLV and MPEG-2 TS conversion, inspection,
-verification and time-range extraction. See the
-[package contract](pkgs/mmt2ts/README.md) for usage and validation boundaries.
-
-Select the converter for Mirakurun's non-remote BS4K tuners in configuration:
-
-```nix
-dtv.mmtsConverter = "mmt2ts"; # or "dantto4k" (the default)
-```
-
-Only the selected converter is added as a dependency. Per-tuner
-`mmtsDecoder = false` disables conversion. Override the selected package through
-`dtv.packages.mmt2ts` or `dtv.packages.dantto4k`.
+Mirakurun uses dantto4k for non-remote BS4K tuners. Per-tuner
+`mmtsDecoder = false` disables conversion. Override the package through
+`dtv.packages.dantto4k`.
 
 ## Binary cache
 

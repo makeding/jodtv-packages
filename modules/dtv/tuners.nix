@@ -139,10 +139,6 @@ let
       package = cfg.packages.dantto4k;
       command = "${lib.getExe' cfg.packages.dantto4k "dantto4k"} --frontend-descrambled - -";
     };
-    mmt2ts = {
-      package = cfg.packages.mmt2ts;
-      command = "${lib.getExe' cfg.packages.mmt2ts "mmt2ts"} -i - -o -";
-    };
   };
   mmtsConverter = mmtsConverters.${cfg.mmtsConverter};
   # Normalize legacy terrestrial channel numbers at the shared capture boundary.
@@ -366,7 +362,7 @@ in
       default = "dantto4k";
       description = "MMT/TLV to TS converter for non-remote BS4K tuners with mmtsDecoder enabled.";
     };
-    packages = lib.genAttrs [ "recisdb" "hiraku" "dantto4k" "mmt2ts" ] (
+    packages = lib.genAttrs [ "recisdb" "hiraku" "dantto4k" ] (
       name: lib.mkPackageOption pkgs name { }
     );
     casProxy = mkOption {

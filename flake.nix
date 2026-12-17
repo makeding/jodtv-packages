@@ -62,7 +62,6 @@
             "hiraku"
             "libaribb61"
             "libaribtlv"
-            "mmt2ts"
             "mirakc-ui"
             "psisiarc"
             "psisimux"

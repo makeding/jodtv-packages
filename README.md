@@ -69,7 +69,7 @@ DTV モジュールでは同じ定義を利用先のカーネルに合わせて�
 
 `packages.x86_64-linux` はすべてのパッケージを公開します。`aarch64-linux` では
 以下のアーキテクチャ固有の 4 パッケージを除外しています。`aarch64-darwin` では Hiraku、libaribtlv、
-PSI/SI ツール、mmt2ts、tsreadex、tsreplace、FFmpeg パッチセットを公開します。
+PSI/SI ツール、tsreadex、tsreplace、FFmpeg パッチセットを公開します。
 ソースの取得を伴うパッケージが無関係なツールの評価まで要求しないよう、公開する一覧を
 明示しています。出力が存在することは、そのプラットフォームでビルド済みであることを
 意味しません。HonomiTV と FFmpeg パッチセットの評価にはソースが必要です。
@@ -90,20 +90,9 @@ CI のビルド成功はチューナー、カードリーダー、GPU の実機�
 
 ## MMT/TLV 変換ツール
 
-`nix build .#mmt2ts` で `mmt2ts`、`ts2mmt`、`mmtcut` をまとめてビルドできます。
-MMT/TLV と MPEG-2 TS の相互変換、解析・検証、時間範囲による切り出しに対応します。
-Linux と macOS 向けの独立パッケージです。利用例と検証範囲は
-[パッケージ仕様](pkgs/mmt2ts/README.md)を参照してください。
-
-Mirakurun の BS4K 変換は設定で切り替えられます。
-
-```nix
-dtv.mmtsConverter = "mmt2ts"; # または "dantto4k"（既定値）
-```
-
-BS4K の非 remote チューナーで選択したツールだけを使用します。
+Mirakurun の BS4K 非 remote チューナーでは dantto4k を使用します。
 `dtv.tuners[].mmtsDecoder = false` で変換を無効にできます。
-パッケージの差し替えには `dtv.packages.mmt2ts` / `dtv.packages.dantto4k` を使います。
+パッケージの差し替えには `dtv.packages.dantto4k` を使います。
 
 ## バイナリキャッシュ
 

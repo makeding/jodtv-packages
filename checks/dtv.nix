@@ -660,11 +660,10 @@ let
     let
       c = mmtsConfig selection extra;
       chosen = if selection == null then "dantto4k" else selection;
-      other = if chosen == "dantto4k" then "mmt2ts" else "dantto4k";
       tuners = c.services.mirakurun.tunerSettings;
       package = c.dtv.packages.${chosen};
       path = map (p: p.outPath) c.systemd.services.mirakurun.path;
-      args = if chosen == "dantto4k" then "--frontend-descrambled - -" else "-i - -o -";
+      args = "--frontend-descrambled - -";
     in
     (builtins.head tuners).mmtsDecoder == "${lib.getExe' package chosen} ${args}"
     && builtins.all (t: !(t ? mmtsDecoder)) (builtins.tail tuners)
@@ -675,13 +674,10 @@ let
         "terrestrial"
         "remote"
       ]
-    && builtins.elem package.outPath path
-    && !(builtins.elem c.dtv.packages.${other}.outPath path);
+    && builtins.elem package.outPath path;
   mmtsConvertersContract =
     mmtsContract null { }
     && mmtsContract "dantto4k" { }
-    && mmtsContract "mmt2ts" { }
-    && mmtsContract "mmt2ts" { dtv.packages.mmt2ts = fakeExe "replacement-mmt2ts"; }
     && mmtsContract "dantto4k" { dtv.packages.dantto4k = fakeExe "replacement-dantto4k"; }
     &&
       builtins.all
@@ -699,11 +695,9 @@ let
             };
           in
           !(hasNamedPackage "dantto4k" c.systemd.services.mirakurun.path)
-          && !(hasNamedPackage "mmt2ts" c.systemd.services.mirakurun.path)
         )
         [
           "dantto4k"
-          "mmt2ts"
         ];
 
   captureRecorder = pkgs.writeShellScriptBin "recisdb" ''
