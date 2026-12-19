@@ -85,7 +85,7 @@ def prepare_branch(name, mode):
     github = re.search(
         r'fetchFromGitHub\s*\{[^}]*?\bowner = "([^"]+)";\s*repo = ("[^"]+"|pname);[^}]*?\}',
         original,
-    )
+    ) or re.search(r'owner = "([^"]+)";\s*repo = ("[^"]+"|pname);', original)
     archive = re.search(r'https://([^/]+)/([^/]+/[^/]+)/archive/([0-9a-f]{40})\.tar\.gz', original)
     branch = mode.partition("=")[2] if "=" in mode else "HEAD"
     if github:
@@ -117,12 +117,18 @@ def prepare_branch(name, mode):
         raise ValueError(f"Missing version declaration for {name}")
     updated = original[:version_start] + updated_tail
     if github:
-        github_block = github[0]
-        updated_block, count = re.subn(r'(?m)^(\s*rev = ")[^"\n]+(";)',
-                                       lambda m: m[1] + revision + m[2], github_block, count=1)
-        if count != 1:
-            raise ValueError(f"{name} must pin src.rev independently of version")
-        updated = updated.replace(github_block, updated_block, 1)
+        if github[0].lstrip().startswith("fetchFromGitHub"):
+            github_block = github[0]
+            updated_block, count = re.subn(r'(?m)^(\s*rev = ")[^"\n]+(";)',
+                                           lambda m: m[1] + revision + m[2], github_block, count=1)
+            if count != 1:
+                raise ValueError(f"{name} must pin src.rev independently of version")
+            updated = updated.replace(github_block, updated_block, 1)
+        else:
+            updated, count = re.subn(r'(?m)^(\s*rev = ")[^"\n]+(";)',
+                                     lambda m: m[1] + revision + m[2], updated, count=1)
+            if count != 1:
+                raise ValueError(f"{name} must pin src.rev independently of version")
     else:
         updated = updated.replace(archive[0], archive[0].replace(archive[3], revision), 1)
     print(f"{name}: {version} (commit {revision})", flush=True)
