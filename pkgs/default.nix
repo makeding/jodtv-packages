@@ -5,6 +5,11 @@ in
 {
   a865r-firmware = callPackage ./a865r-firmware/package.nix { };
   inherit amatsukaze;
+  augma = callPackage ./augma/package.nix { };
+  augma-fonts = callPackage ./augma-fonts/package.nix { };
+  augma-ota = callPackage ./augma-ota/package.nix { };
+  augma-player = callPackage ./augma-player/package.nix { };
+  augma-plugin-jikkyo = callPackage ./augma-plugin-jikkyo/package.nix { };
   augma-protocol = callPackage ./augma-protocol/package.nix { };
   casproxyserver = callPackage ./casproxyserver/package.nix { };
   dantto4k = callPackage ./dantto4k/package.nix { };
@@ -39,4 +44,5 @@ in
   recisdb = callPackage ./recisdb/package.nix { libaribb61 = null; };
   tsreadex = callPackage ./tsreadex/package.nix { };
   tsreplace = callPackage ./tsreplace/package.nix { };
+  tlvdemux = callPackage ./tlvdemux/package.nix { };
 }
