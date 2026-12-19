@@ -137,7 +137,7 @@ let
   mmtsConverters = {
     dantto4k = {
       package = cfg.packages.dantto4k;
-      command = "${lib.getExe' cfg.packages.dantto4k "dantto4k"} --frontend-descrambled - -";
+      command = "${lib.getExe' cfg.packages.dantto4k "dantto4k"} - -";
     };
   };
   mmtsConverter = mmtsConverters.${cfg.mmtsConverter};

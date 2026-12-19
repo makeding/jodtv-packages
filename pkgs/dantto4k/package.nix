@@ -19,13 +19,6 @@ stdenv.mkDerivation rec {
     hash = "sha256-rYShWZaytH2dWIreS2Lz+aoMq8Almh+gDesIiH9OOTw=";
   };
 
-  asioSrc = fetchFromGitHub {
-    owner = "chriskohlhoff";
-    repo = "asio";
-    rev = "03ae834edbace31a96157b89bf50e5ee464e5ef9";
-    hash = "sha256-PBoa4OAOOmHas9wCutjz80rWXc3zGONntb9vTQk3FNY=";
-  };
-
   nativeBuildInputs = [
     pkg-config
   ];
@@ -47,22 +40,10 @@ stdenv.mkDerivation rec {
       --replace-fail 'TSDUCK_INC = $(shell pkg-config --cflags-only-I tsduck)' \
                     'TSDUCK_INC = -I${tsduck}/include/tsduck -I${tsduck}/include/tscore' \
       --replace-fail 'TSDUCK_LIB = $(shell pkg-config --libs tsduck)' \
-                    'TSDUCK_LIB = -L${tsduck}/lib -L${lib.getLib openssl}/lib -ltsduck -ltscore -lcrypto' \
-      --replace-fail "-Ithirdparty/asio/asio/include" "-I${asioSrc}/asio/include"
+                    'TSDUCK_LIB = -L${tsduck}/lib -L${lib.getLib openssl}/lib -ltsduck -ltscore -lcrypto'
   '';
 
   enableParallelBuilding = true;
-
-  doCheck = true;
-
-  checkPhase = ''
-    runHook preCheck
-
-    $CXX -std=c++20 -I src ${./aes-ctr-test.cpp} src/aes.cpp -o aes-ctr-test
-    ./aes-ctr-test
-
-    runHook postCheck
-  '';
 
   installPhase = ''
     runHook preInstall

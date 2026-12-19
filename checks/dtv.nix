@@ -663,7 +663,7 @@ let
       tuners = c.services.mirakurun.tunerSettings;
       package = c.dtv.packages.${chosen};
       path = map (p: p.outPath) c.systemd.services.mirakurun.path;
-      args = "--frontend-descrambled - -";
+      args = "- -";
     in
     (builtins.head tuners).mmtsDecoder == "${lib.getExe' package chosen} ${args}"
     && builtins.all (t: !(t ? mmtsDecoder)) (builtins.tail tuners)
