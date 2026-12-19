@@ -242,6 +242,8 @@ in
           "AF_INET"
           "AF_INET6"
           "AF_UNIX"
+          # getifaddrs() uses NETLINK for remote-control LAN checks.
+          "AF_NETLINK"
         ];
         LockPersonality = true;
 
