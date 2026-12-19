@@ -82,7 +82,10 @@ def prepare_branch(name, mode):
     """Resolve an exact commit and its own manifest before writing any edits."""
     package = ROOT / ("kernel-modules/tbs6812-drv.nix" if name == "tbs6812-drv" else f"pkgs/{name}/package.nix")
     original = package.read_text()
-    github = re.search(r'owner = "([^"]+)";\s*repo = ("[^"]+"|pname);', original)
+    github = re.search(
+        r'fetchFromGitHub\s*\{[^}]*?\bowner = "([^"]+)";\s*repo = ("[^"]+"|pname);[^}]*?\}',
+        original,
+    )
     archive = re.search(r'https://([^/]+)/([^/]+/[^/]+)/archive/([0-9a-f]{40})\.tar\.gz', original)
     branch = mode.partition("=")[2] if "=" in mode else "HEAD"
     if github:
@@ -106,15 +109,20 @@ def prepare_branch(name, mode):
         path, kind = MANIFESTS[name]
         declared = manifest_version(fetch(f"{raw_base}/{revision}/{path}"), kind)
         version = f"{declared}-{version}"
-    updated, count = re.subn(r'(?m)^(\s*version = ")[^"\n]+(";)',
-                             lambda m: m[1] + version + m[2], original, count=1)
+    pname_match = re.search(r'(?m)^\s*pname = "[^"]+";\s*$', original)
+    version_start = pname_match.end() if pname_match else 0
+    updated_tail, count = re.subn(r'(?m)^(\s*version = ")[^"\n]+(";)',
+                                  lambda m: m[1] + version + m[2], original[version_start:], count=1)
     if count != 1:
         raise ValueError(f"Missing version declaration for {name}")
+    updated = original[:version_start] + updated_tail
     if github:
-        updated, count = re.subn(r'(?m)^(\s*rev = ")[^"\n]+(";)',
-                                 lambda m: m[1] + revision + m[2], updated, count=1)
+        github_block = github[0]
+        updated_block, count = re.subn(r'(?m)^(\s*rev = ")[^"\n]+(";)',
+                                       lambda m: m[1] + revision + m[2], github_block, count=1)
         if count != 1:
             raise ValueError(f"{name} must pin src.rev independently of version")
+        updated = updated.replace(github_block, updated_block, 1)
     else:
         updated = updated.replace(archive[0], archive[0].replace(archive[3], revision), 1)
     print(f"{name}: {version} (commit {revision})", flush=True)
