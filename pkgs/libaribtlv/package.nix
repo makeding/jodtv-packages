@@ -18,7 +18,7 @@ stdenv.mkDerivation {
   };
 
   nativeBuildInputs = [ cmake ];
-  buildInputs = [ zlib ];
+  propagatedBuildInputs = [ zlib ];
 
   postPatch = ''
     substituteInPlace cmake/libaribtlv.pc.in \
