@@ -9,7 +9,7 @@
 
 stdenv.mkDerivation {
   pname = "augma-protocol";
-  version = "1.1.0-unstable-2026-12-12";
+  version = "unstable-2026-12-12";
 
   src = fetchFromGitHub {
     owner = "augma-osd";

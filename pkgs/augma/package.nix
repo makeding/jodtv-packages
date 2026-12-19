@@ -49,12 +49,12 @@ let
 in
 stdenv.mkDerivation {
   pname = "augma";
-  version = "unstable-2026-12-18";
+  version = "unstable-2026-12-19";
   src = fetchFromGitHub {
     owner = "augma-osd";
     repo = "augma";
-    rev = "a7eb3d8c47e5b4d8167ba8e5889d43a0b4a6d5c7";
-    sha256 = "01604gni4nwvsypzw5mm9g3nmp8vdzcbf837c65s08mx48vg0nbr";
+    rev = "fa7db5183810b16d79cc34afc9cf07372ec52b79";
+    sha256 = "sha256-NL7YdfYjGpjorbWrKUnSLCJJ9yjm860EzWXOJrUS2VM=";
   };
   nativeBuildInputs = [
     meson

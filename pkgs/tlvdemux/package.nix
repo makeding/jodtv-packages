@@ -7,7 +7,7 @@
 }:
 stdenv.mkDerivation {
   pname = "tlvdemux";
-  version = "0.4.0-unstable-2026-12-15";
+  version = "unstable-2026-12-15";
   src = fetchFromGitHub {
     owner = "makeding";
     repo = "tlvdemux";

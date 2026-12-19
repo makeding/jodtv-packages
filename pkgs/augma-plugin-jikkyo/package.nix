@@ -12,12 +12,12 @@
 }:
 stdenv.mkDerivation {
   pname = "augma-plugin-jikkyo";
-  version = "unstable-2026-12-10";
+  version = "unstable-2026-12-19";
   src = fetchFromGitHub {
     owner = "augma-osd";
     repo = "augma-plugin-jikkyo";
-    rev = "2d14b17b6aedd269d5ecba8db2507cf3bf6dfcff";
-    sha256 = "159ccnml5zmg0rc8pzwgcm1bra6r6xxh8fsq03qy78aas1byb7jv";
+    rev = "32bb41dae9ff2cf1059eb031944788c7f68ea0e1";
+    sha256 = "sha256-S6pkV/ggpYemVQCFeBxZ/tg5yPMZ1fjNvagWlg/1wZA=";
   };
   nativeBuildInputs = [ pkg-config ];
   buildInputs = [
