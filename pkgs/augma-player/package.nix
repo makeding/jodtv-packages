@@ -41,7 +41,12 @@ stdenv.mkDerivation {
     tlvdemux
   ];
   postPatch = ''
-    substituteInPlace Makefile --replace-fail '$(DTV_ROOT)/libaribtlv/include' '${libaribtlv}/include' --replace-fail '$(DTV_ROOT)/tlvdemux/include' '${tlvdemux}/include' --replace-fail '$(DTV_ROOT)/tlvdemux/build/libaribtlv' '${libaribtlv}/lib' --replace-fail '$(DTV_ROOT)/tlvdemux/build' '${tlvdemux}/lib'
+    substituteInPlace Makefile \
+      --replace-fail '$(DTV_ROOT)/libaribtlv/include' '${libaribtlv}/include' \
+      --replace-fail '$(DTV_ROOT)/tlvdemux/include' '${tlvdemux}/include' \
+      --replace-fail '$(DTV_ROOT)/tlvdemux/build/libaribtlv' '${libaribtlv}/lib' \
+      --replace-fail '$(DTV_ROOT)/tlvdemux/build' '${tlvdemux}/lib' \
+      --replace-fail 'PKGS += wayland-client wayland-egl egl glesv2 sdl2' 'PKGS += wayland-client wayland-egl egl glesv2 gl sdl2'
   '';
   makeFlags = [ "PREFIX=$(out)" ];
   meta = {
