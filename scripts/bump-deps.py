@@ -15,7 +15,7 @@ from urllib.parse import quote, urlencode, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 # These track release tags; other packages track their default branch.
-RELEASES = {"mirakc", "intel-media-sdk-h", "qsvencc", "psisimux", "tsreadex", "amatsukaze", "nvencc"}
+RELEASES = {"mirakc", "qsvencc", "psisimux", "tsreadex", "amatsukaze", "nvencc"}
 SUBPACKAGES = {"honomitv": "frontend", "konomitv": "frontend",
                "epgstation-h": "clientDir", "epgstation-upstream": "clientDir",
                "nvencc": "sourceBuild"}
@@ -145,8 +145,6 @@ def commands(names, args):
         cmd = ["nix-update", attribute, "--flake", "--system", args.system,
                "--version", "skip" if mode.startswith("branch") else mode,
                "--override-filename", f"pkgs/{name}/package.nix"]
-        if name == "intel-media-sdk-h":
-            cmd += ["--version-regex", "intel-mediasdk-(.*)"]
         if name in SUBPACKAGES:
             cmd += ["--subpackage", SUBPACKAGES[name]]
         if args.build:

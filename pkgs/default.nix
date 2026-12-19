@@ -21,7 +21,6 @@ in
   honomitv = callPackage ./honomitv/package.nix {
     inherit (inputs) pyproject-nix uv2nix pyproject-build-systems;
   };
-  intel-media-sdk-h = callPackage ./intel-media-sdk-h/package.nix { };
   konomitv = callPackage ./konomitv/package.nix {
     inherit (inputs) pyproject-nix uv2nix pyproject-build-systems;
   };

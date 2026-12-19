@@ -59,7 +59,7 @@ in
     assert !(software.systemd.services.honomitv.environment ? ONEVPL_SEARCH_PATH);
     assert !(nvenc.systemd.services.honomitv.environment ? LIBVA_DRIVER_NAME);
     assert qsv.systemd.services.honomitv.environment.LIBVA_DRIVER_NAME == "iHD";
-    assert lib.hasInfix "intel-media-sdk" qsv.systemd.services.honomitv.environment.ONEVPL_SEARCH_PATH;
+    assert lib.hasInfix "vpl-gpu-rt" qsv.systemd.services.honomitv.environment.ONEVPL_SEARCH_PATH;
     assert builtins.all (c: builtins.all (a: a.assertion) c.assertions) [
       software
       qsv

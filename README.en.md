@@ -98,8 +98,8 @@ after both architectures succeed and protects both architectures for the current
 and previous retained revisions.
 
 ARM Linux includes HonomiTV/KonomiTV with FFmpeg; the bundled QSVEncC/NVEncC
-encoders are unavailable there. The four excluded packages are `edcb-wine` (Windows x64/Wine), `intel-media-sdk-h`
-and `qsvencc` (Intel stack), and `nvencc` (amd64 bundle and x86 CUDA source setup).
+encoders are unavailable there. The three excluded packages are `edcb-wine` (Windows x64/Wine),
+`qsvencc` (Intel stack), and `nvencc` (amd64 bundle and x86 CUDA source setup).
 CI build success does not verify tuner, smart-card or GPU operation.
 
 Mirakurun uses dantto4k for non-remote BS4K tuners. Per-tuner

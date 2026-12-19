@@ -180,7 +180,7 @@ in
         PYTHONPATH = "${cfg.package}/lib/honomitv";
         # Add graphics drivers and Python packages bundled libraries to library path
         LD_LIBRARY_PATH = lib.concatStringsSep ":" (
-          lib.optional (cfg.encoder == "QSVEncC") "${pkgs.intel-media-sdk-h}/lib"
+          lib.optional (cfg.encoder == "QSVEncC") "${pkgs.vpl-gpu-rt}/lib"
           ++ [
             "${cfg.package}/lib/honomitv/.venv/lib/python${pythonVersion}/site-packages/av.libs"
             "${cfg.package}/lib/honomitv/.venv/lib/python${pythonVersion}/site-packages/opencv_python_headless.libs"
@@ -196,7 +196,7 @@ in
       }
       // lib.optionalAttrs (cfg.encoder == "QSVEncC") {
         LIBVA_DRIVER_NAME = "iHD";
-        ONEVPL_SEARCH_PATH = "${pkgs.intel-media-sdk-h}/lib";
+        ONEVPL_SEARCH_PATH = "${pkgs.vpl-gpu-rt}/lib";
       };
 
       serviceConfig = {

@@ -72,7 +72,6 @@
           ];
           x86Only = [
             "edcb-wine"
-            "intel-media-sdk-h"
             "qsvencc"
             "nvencc"
           ];

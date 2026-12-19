@@ -83,8 +83,8 @@ CI は Linux の両出力を同一リビジョンで、ネイティブ runner
 両アーキテクチャの依存関係と出力を保護します。
 
 ARM Linux の HonomiTV/KonomiTV は FFmpeg を使い、同梱 QSVEncC/NVEncC は対象外です。
-除外する 4 パッケージは `edcb-wine`
-（Windows x64/Wine）、`intel-media-sdk-h` と `qsvencc`（Intel 向け）、
+除外する 3 パッケージは `edcb-wine`
+（Windows x64/Wine）、`qsvencc`（Intel 向け）、
 `nvencc`（amd64 バンドル・x86 CUDA 設定）です。
 CI のビルド成功はチューナー、カードリーダー、GPU の実機動作を保証しません。
 
