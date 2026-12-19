@@ -21,6 +21,7 @@ buildNpmPackage {
 
   nodejs = nodejs_26;
   npmDepsHash = "sha256-cSkcvUJhEtoSDSdMe40CqCAdiJN1PgmMzPdu4U3QZRM=";
+  makeCacheWritable = true;
   nativeBuildInputs = [ makeWrapper ];
 
   installPhase = ''

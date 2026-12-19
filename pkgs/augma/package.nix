@@ -31,7 +31,7 @@
   mirakc-arib,
 }:
 let
-  wlroots = wlroots_0_19.overrideAttrs (_: {
+  wlroots = wlroots_0_19.overrideAttrs (old: {
     version = "0.18.3";
     src = fetchFromGitLab {
       domain = "gitlab.freedesktop.org";
@@ -39,6 +39,11 @@ let
       repo = "wlroots";
       rev = "0.18.3";
       hash = "sha256-D8RapSeH+5JpTtq+OU8PyVZubLhjcebbCBPuSO5Q7kU=";
+    };
+    env = (old.env or { }) // {
+      NIX_CFLAGS_COMPILE = toString (
+        (old.env.NIX_CFLAGS_COMPILE or "") + " -Wno-error=switch"
+      );
     };
   });
 in
