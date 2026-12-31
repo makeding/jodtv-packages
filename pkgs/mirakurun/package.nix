@@ -14,13 +14,13 @@
 
 buildNpmPackage rec {
   pname = "mirakurun";
-  version = "4.3.0-unstable-2026-12-11";
+  version = "4.3.0-unstable-2026-12-31";
 
   src = fetchFromGitHub {
     owner = "makeding";
     repo = "Mirakurun";
-    rev = "5048668014bc106a50ca9ee554fd5812b502bb88";
-    sha256 = "sha256-t9rER3Zzw+Kn0O6td8xjF2yCFJBcVkimTKdafG/gEhs=";
+    rev = "7401fb5220ad1032813467ee3684691735624741";
+    sha256 = "sha256-snF+HCUkTZIi9LKhSWgxRb9AI5oHoTmsNwYANTwAqCU=";
   };
 
   postUnpack = ''
