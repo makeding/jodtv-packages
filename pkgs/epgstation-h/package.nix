@@ -16,10 +16,10 @@ callPackage ./build.nix (
     src = fetchFromGitHub {
       owner = "makeding";
       repo = "EPGStation";
-      rev = "c91137bf192a1770d634dd649aa9d2e15b3680e7";
-      hash = "sha256-OrauVqieaAz5EYMzkQc9sAWolOHBtissv8y6sw4qY5s=";
+      rev = "d86135b084ccd5c7153a362dc3212976f0f9c9c4";
+      hash = "sha256-diwporHWrYBELoyjYY0RHCs5QalmMN/7OlPBrLkgL3Y=";
     };
-    npmDepsHash = "sha256-QN8K91xKwUbyKEtaYjMCSb8JshkYx74DW6SHHxVN/Sk=";
+    npmDepsHash = "sha256-m6LN5ms4j/KMAaDDzdVq1oW+NGO4sM8ee+QrJ1A/kXs=";
     clientNpmDepsHash = "sha256-XMLBpsQ7nIexHKFtt8tyE9/qLOx7dXBe1za3o1l7K38=";
     extraRuntimePackages = [ tsreplace ];
   }

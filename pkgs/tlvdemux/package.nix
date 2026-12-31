@@ -7,12 +7,12 @@
 }:
 stdenv.mkDerivation {
   pname = "tlvdemux";
-  version = "unstable-2026-12-15";
+  version = "unstable-2026-12-31";
   src = fetchFromGitHub {
     owner = "makeding";
     repo = "tlvdemux";
-    rev = "c1c8aa1c8284d5a9d200c0c6d494acf947cdc4e3";
-    sha256 = "0ki09vjqdf6vwaaz8sw6qc3472qc9yflkn0067q223h8zi1y1h28";
+    rev = "1235a77ff43d5ed0e4638d4528e6c72123a357b2";
+    sha256 = "sha256-DbhJo9ec8T2iu2zvpiRO8X8IA5x2F5MKpJdIPnFSses=";
   };
   nativeBuildInputs = [ cmake ];
   buildInputs = [ libaribtlv ];

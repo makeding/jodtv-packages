@@ -16,7 +16,6 @@ in
   edcb-wine = callPackage ./edcb-wine/package.nix { };
   epgstation-h = callPackage ./epgstation-h/package.nix { };
   epgstation-upstream = callPackage ./epgstation-upstream/package.nix { };
-  ffmpeg-libaribtlv = callPackage ./ffmpeg-libaribtlv/package.nix { };
   hiraku = callPackage ./hiraku/package.nix { };
   honomitv = callPackage ./honomitv/package.nix {
     inherit (inputs) pyproject-nix uv2nix pyproject-build-systems;

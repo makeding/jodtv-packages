@@ -69,10 +69,10 @@ DTV モジュールでは同じ定義を利用先のカーネルに合わせて�
 
 `packages.x86_64-linux` はすべてのパッケージを公開します。`aarch64-linux` では
 以下のアーキテクチャ固有の 4 パッケージを除外しています。`aarch64-darwin` では Hiraku、libaribtlv、
-PSI/SI ツール、tsreadex、tsreplace、FFmpeg パッチセットを公開します。
+PSI/SI ツール、tsreadex、tsreplace、tlvdemux を公開します。
 ソースの取得を伴うパッケージが無関係なツールの評価まで要求しないよう、公開する一覧を
 明示しています。出力が存在することは、そのプラットフォームでビルド済みであることを
-意味しません。HonomiTV と FFmpeg パッチセットの評価にはソースが必要です。
+意味しません。HonomiTV の評価にはソースが必要です。
 `--option allow-import-from-derivation false` を指定すると、その要求を確認できます。
 
 CI は Linux の両出力を同一リビジョンで、ネイティブ runner
@@ -346,23 +346,10 @@ BS4K のデコードにはこの設定が必要です。
 
 ## BS4K のメディア処理
 
-`dtv.bs4k` は `dtv.tuners` と同じ階層です。有効なチューナーの `mode` に
-`"BS4K"` があれば自動で有効になります。リモート配信や録画ファイルだけを扱う場合:
-
-```nix
-dtv.bs4k = true;
-```
-
-FFmpeg/FFprobe、QSVEncC、NVEncC、tsreplace、HonomiTV/KonomiTV（PyAV を含む）、
-両 EPGStation と Amatsukaze のメディア処理部を `ffmpeg-libaribtlv` に統一します。
-NVEncC と Amatsukaze の対象ツールはソースから再ビルドします。バイナリ内蔵の
-FFmpeg は PATH の変更だけでは置き換わりません。BS4K がなければ通常のパッケージを
-使用し、有効な BS4K チューナーがある状態で明示的に false にすると評価エラーになります。
-
-パッケージの選択にはホスト側の `pkgs` を使ってください。
-例: `services.honomitv.package = pkgs.konomitv`。
-別の flake 評価や `nix run .#...` には NixOS の設定は引き継がれません。
-ソースビルドには Linux builder、NVEncC には CUDA 再配布ライブラリも必要です。
+チューナーの `mode` に `"BS4K"` を指定しても、FFmpeg やエンコーダーは置き換えません。
+EPGStation は録画時間とサムネイルに npm 版 `tlvdemux` を使います。
+HonomiTV には `tlvdemux` CLI を同梱し、標準の FFmpeg へ映像と音声を渡します。
+MMT/TLV の直接再生とチューナーの設定は独立しています。
 
 ## Amatsukaze と NVEncC
 
@@ -376,7 +363,6 @@ nix run .#nvencc -- --help
 ```
 
 Amatsukaze の配布バイナリー、サーバー、WebUI とその NixOS サービスは含みません。
-`dtv.bs4k = true` では同じパッケージを選択済みの FFmpeg にリンクします。
 NVEncC は独立した x86_64 Linux 向けパッケージで、unfree の許可と
 ホスト側の NVIDIA ドライバーが必要です。
 

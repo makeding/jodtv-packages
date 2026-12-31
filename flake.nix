@@ -68,7 +68,7 @@
             "psisimux"
             "tsreadex"
             "tsreplace"
-            "ffmpeg-libaribtlv"
+            "tlvdemux"
           ];
           x86Only = [
             "edcb-wine"

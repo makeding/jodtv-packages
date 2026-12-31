@@ -25,27 +25,16 @@ let
         module
       ];
     };
-  normal = systemOf { };
-  manual = systemOf { dtv.bs4k = true; };
-  tuner = {
-    driver = "remote";
-    mode = [ "BS4K" ];
-    remote.host = "tuner.example";
-  };
-  automatic = systemOf { dtv.tuners = [ tuner ]; };
-  disabled = systemOf { dtv.tuners = [ (tuner // { enable = false; }) ]; };
-  forbidden = systemOf {
-    dtv.bs4k = false;
-    dtv.tuners = [ tuner ];
-  };
-  selected = manual.pkgs;
-  ffmpeg = selected.ffmpeg-libaribtlv;
-  hasInput = p: input: builtins.elem (lib.getDev input).outPath (map (p: p.outPath) p.buildInputs);
-  hasReference =
-    text: p:
-    lib.hasInfix (builtins.unsafeDiscardStringContext p.outPath) (
-      builtins.unsafeDiscardStringContext text
-    );
+  selected = (systemOf {
+    dtv.tuners = [
+      {
+        driver = "remote";
+        mode = [ "BS4K" ];
+        remote.host = "tuner.example";
+      }
+    ];
+  }).pkgs;
+  ffmpeg = selected.ffmpeg-headless;
   toolPaths =
     name: package:
     let
@@ -54,6 +43,9 @@ let
           {
             FFmpeg = "${ffmpeg}/bin/ffmpeg";
             FFprobe = "${ffmpeg}/bin/ffprobe";
+          }
+          // lib.optionalAttrs (package.pname == "honomitv") {
+            tlvdemux = "${selected.tlvdemux}/bin/tlvdemux";
           }
           // lib.optionalAttrs (package.nvenccForHost != null) {
             NVEncC = "${package.nvenccForHost}/bin/nvencc";
@@ -101,7 +93,6 @@ let
       '';
       installPhase = "touch $out";
     };
-  nativeAV = name: (pkgs.${name}.override { ffmpeg-headless = pkgs.ffmpeg-libaribtlv; }).pythonSet.av;
 in
 {
   honomitv-media-tool-paths = toolPaths "honomitv" selected.honomitv;
@@ -116,82 +107,11 @@ in
       nvencc = null;
     }
   );
-  bs4k-pyav = pkgs.runCommand "bs4k-pyav" { } ''
-    PYTHONPATH=${nativeAV "honomitv"}/${pkgs.python313.sitePackages} ${pkgs.python313.interpreter} - <<'PY'
-    import av
-    assert 'libaribtlv' in av.formats_available, av.library_versions
-    PY
-    PYTHONPATH=${nativeAV "konomitv"}/${pkgs.python313.sitePackages} ${pkgs.python313.interpreter} - <<'PY'
-    import av
-    assert 'libaribtlv' in av.formats_available, av.library_versions
-    PY
-    touch "$out"
-  '';
   bs4k-selection =
-    assert !normal.config.dtv.bs4k;
-    assert manual.config.dtv.bs4k;
-    assert ffmpeg.version == "8.1.2";
-    assert builtins.elem "--enable-gray" ffmpeg.configureFlags;
-    assert automatic.config.dtv.bs4k;
-    assert !disabled.config.dtv.bs4k;
-    assert !(builtins.all (a: a.assertion) forbidden.config.assertions);
-    assert normal.pkgs.tsreplace.drvPath == disabled.pkgs.tsreplace.drvPath;
-    assert !normal.pkgs.nvencc.fromSource;
-    assert hasInput normal.pkgs.tsreplace normal.pkgs.ffmpeg;
-    assert hasInput normal.pkgs.qsvencc normal.pkgs.ffmpeg;
-    assert hasInput normal.pkgs.honomitv normal.pkgs.ffmpeg-headless;
-    assert hasInput normal.pkgs.konomitv normal.pkgs.ffmpeg-headless;
-    assert normal.pkgs.amatsukaze.ffmpeg.drvPath == normal.pkgs.ffmpeg.drvPath;
-    assert builtins.all (name: !(hasReference normal.pkgs.${name}.postPatch ffmpeg)) [
-      "honomitv"
-      "konomitv"
-    ];
-    assert builtins.all (name: !(hasReference normal.pkgs.${name}.postInstall ffmpeg)) [
-      "epgstation-h"
-      "epgstation-upstream"
-    ];
-    assert selected.tsreplace.drvPath == automatic.pkgs.tsreplace.drvPath;
-    assert hasInput selected.tsreplace ffmpeg;
-    assert hasInput selected.qsvencc ffmpeg;
-    assert selected.nvencc.fromSource;
-    assert hasInput selected.nvencc ffmpeg;
-    assert hasInput selected.amatsukaze ffmpeg;
-    assert builtins.all
-      (
-        name:
-        hasInput selected.${name} ffmpeg
-        && selected.${name}.nvenccForHost.drvPath == selected.nvencc.drvPath
-        && hasReference selected.${name}.postPatch selected.qsvencc
-        && hasReference selected.${name}.postPatch ffmpeg
-        && hasInput selected.${name}.pythonSet.av ffmpeg
-        && lib.hasSuffix ".tar.gz" selected.${name}.pythonSet.av.src.url
-      )
-      [
-        "honomitv"
-        "konomitv"
-      ];
-    assert builtins.all (name: hasReference selected.${name}.postInstall ffmpeg) [
-      "epgstation-h"
-      "epgstation-upstream"
-    ];
-    assert manual.config.services.epgstation.package.drvPath == selected.epgstation-h.drvPath;
-    assert
-      manual.config.services.honomitv.package.drvPath == (selected.honomitv.override {
-        qsvencc = null;
-        nvencc = null;
-      }).drvPath;
+    assert !selected.nvencc.fromSource;
+    assert selected.ffmpeg-headless.drvPath == (systemOf { }).pkgs.ffmpeg-headless.drvPath;
+    assert lib.hasInfix (builtins.unsafeDiscardStringContext selected.tlvdemux.outPath) (
+      builtins.unsafeDiscardStringContext selected.honomitv.postPatch
+    );
     pkgs.runCommand "bs4k-dependency-selection" { } "touch $out";
-}
-// lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
-  bs4k-native-engines =
-    pkgs.runCommand "bs4k-native-engines" { nativeBuildInputs = [ pkgs.patchelf ]; }
-      ''
-        for binary in ${selected.qsvencc}/bin/qsvencc \
-          ${selected.nvencc}/bin/.nvencc-wrapped \
-          ${selected.amatsukaze}/lib/libAmatsukaze.so; do
-          patchelf --print-needed "$binary" | grep -q 'libavformat.so'
-          patchelf --print-rpath "$binary" | grep -Fq '${lib.getLib ffmpeg}/lib'
-        done
-        touch "$out"
-      '';
 }

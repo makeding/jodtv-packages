@@ -85,9 +85,9 @@ derivations remain private to the module interface.
 
 `packages.x86_64-linux` exposes the full package set. The aarch64-linux output
 omits the four architecture-specific bundles/encoders listed below. The aarch64-darwin output contains Hiraku, libaribtlv, PSI/SI tools,
-tsreadex, tsreplace and the FFmpeg patchset. Output lists are explicit to keep
+tsreadex, tsreplace and tlvdemux. Output lists are explicit to keep
 source-dependent packages from forcing evaluation of unrelated tools.
-An output's presence is not a claim that it was built on that platform. HonomiTV and the FFmpeg patchset require source-dependent evaluation;
+An output's presence is not a claim that it was built on that platform. HonomiTV requires source-dependent evaluation;
 `--option allow-import-from-derivation false` reports those requirements explicitly.
 
 CI builds both Linux outputs on native runners (`ubuntu-24.04` and
@@ -125,24 +125,10 @@ derivation is available; different nixpkgs revisions or overrides may require a 
 
 ## BS4K media processing
 
-`dtv.bs4k` is a sibling of `dtv.tuners`. An enabled tuner with `"BS4K"` in
-its `mode` enables it automatically. For remote streams or recording-only hosts:
-
-```nix
-dtv.bs4k = true;
-```
-
-This selects `ffmpeg-libaribtlv` for FFmpeg/FFprobe, QSVEncC, NVEncC, tsreplace,
-both TV server variants (including PyAV), both EPGStation variants and
-Amatsukaze's native media components. NVEncC and the affected Amatsukaze tools
-are rebuilt from source; binary bundles cannot gain MMTS support through PATH.
-Without BS4K the normal packages remain selected. Explicitly disabling it while
-an enabled tuner requires BS4K is an evaluation error.
-
-Use the host's configured `pkgs` when selecting a package, for example
-`services.honomitv.package = pkgs.konomitv`. Packages from a separate flake
-evaluation, including plain `nix run .#...`, do not inherit NixOS options.
-Source builds need a Linux builder; NVEncC additionally uses CUDA redistributables.
+Adding `"BS4K"` to a tuner does not replace FFmpeg or rebuild the encoders.
+EPGStation uses the `tlvdemux` npm module for recording times and thumbnails.
+HonomiTV uses the packaged `tlvdemux` CLI to feed audio and video to stock
+FFmpeg. Native MMT/TLV playback is independent of tuner configuration.
 
 ## Amatsukaze and NVEncC
 
@@ -156,7 +142,6 @@ nix run .#nvencc -- --help
 ```
 
 The upstream binary bundle, server, WebUI and its NixOS service are not included.
-`dtv.bs4k = true` links the same package against the selected FFmpeg.
 NVEncC remains an independent x86_64 Linux package requiring unfree permission
 and the host's working NVIDIA driver.
 

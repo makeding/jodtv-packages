@@ -9,7 +9,7 @@
   pyproject-build-systems,
   coreutils,
   ffmpeg-headless,
-  pkg-config,
+  tlvdemux,
   qsvencc ? null,
   nvencc ? null,
   tsreadex,
@@ -54,35 +54,6 @@ let
     sourcePreference = "wheel";
     pythonVersion = python.pythonVersion;
   };
-  # PyAV wheels bundle their own libav libraries. BS4K must also rebuild this
-  # in-process reader; changing the external FFmpeg executable cannot affect it.
-  bs4k = ffmpeg-headless.libaribtlvSupport or false;
-  mediaOverrides =
-    final: prev:
-    lib.optionalAttrs bs4k {
-      av =
-        (
-          (workspace.mkPyprojectOverlay {
-            sourcePreference = "sdist";
-            pythonVersion = python.pythonVersion;
-          })
-            final
-            prev
-        ).av.overrideAttrs
-          (old: {
-            nativeBuildInputs =
-              (old.nativeBuildInputs or [ ])
-              ++ [ pkg-config ]
-              ++ final.resolveBuildSystem {
-                setuptools = [ ];
-                cython = [ ];
-              };
-            buildInputs = (old.buildInputs or [ ]) ++ [ ffmpeg-headless ];
-            passthru = (old.passthru or { }) // {
-              ffmpeg = ffmpeg-headless;
-            };
-          });
-    };
   setuptoolsBuildSystemPackages = [
     "elevate"
     "grapheme"
@@ -122,7 +93,6 @@ let
           pyproject-build-systems.overlays.wheel
           pyprojectOverlay
           buildSystemOverrides
-          mediaOverrides
         ]
       );
   pythonEnv = pythonSet.mkVirtualEnv "${pname}-env" workspace.deps.default;
@@ -255,6 +225,12 @@ stdenv.mkDerivation {
                      "'psisiarc': '${psisiarc}/bin/psisiarc'," \
       --replace-fail "'psisimux': str(LIBRARY_DIR / 'psisimux/psisimux') + LIBRARY_EXTENSION," \
                      "'psisimux': '${psisimux}/bin/psisimux',"
+
+    ${lib.optionalString (pname == "honomitv") ''
+      substituteInPlace app/constants.py \
+        --replace-fail "'tlvdemux': str(LIBRARY_DIR / 'tlvdemux/tlvdemux') + LIBRARY_EXTENSION," \
+                       "'tlvdemux': '${tlvdemux}/bin/tlvdemux',"
+    ''}
 
     ${lib.optionalString (qsvenccForHost != null) ''
       # Patch QSVEncC to use Nix-provided version (Linux only)
