@@ -9,6 +9,7 @@ let
   cfg = config.services.epgstation;
   databasePasswordFile = "/var/lib/epgstation-db-password";
   externalUpdater = (cfg.settings.epgUpdaterMode or "fork") == "external";
+  recordingCgroup = "/sys/fs/cgroup/system.slice/epgstation.service";
 in
 
 {
@@ -19,6 +20,17 @@ in
       # Socket.IO and client Socket.IO ports from this setting.
       services.epgstation.settings.port = lib.mkDefault 8888;
       services.mysql.settings.mysqld.bind-address = lib.mkDefault "127.0.0.1";
+      # Allow the recorder to adjust only its own latency targets. A kernel
+      # without io.latency must still be able to start and record normally.
+      systemd.services.epgstation = lib.mkIf (pkgs ? epgstation-h && cfg.package == pkgs.epgstation-h) {
+        environment.EPGSTATION_RECORDING_CGROUP = recordingCgroup;
+        serviceConfig = {
+          IOAccounting = true;
+          ExecStartPre = lib.mkAfter [
+            "-+${pkgs.coreutils}/bin/chown epgstation ${recordingCgroup}/io.latency"
+          ];
+        };
+      };
       system.activationScripts.epgstationDatabasePassword =
         lib.mkIf (cfg.database.passwordFile == databasePasswordFile)
           {
