@@ -21,12 +21,12 @@ callPackage ../honomitv/build.nix (
       pythonInterpreter
       ;
     pname = "konomitv";
-    version = "0.15.0-dev-unstable-2026-12-31";
+    version = "0.15.0-dev-unstable-2027-01-01";
     src = fetchFromGitHub {
       owner = "tsukumijima";
       repo = "KonomiTV";
-      rev = "bde5921559daf2c857d32b3f06079ac73ba3c47d";
-      hash = "sha256-rtFI7VQR8OLV2lCUUOqNl4FfLPGniZ69u3jIHXc7kMI=";
+      rev = "7fedb18d5c800a64d74743446ca036d52fa6e46d";
+      hash = "sha256-IjNP5T3Izi3DIezYbVIfKmnRRSAxH5bMI6Tm+Op6DTk=";
     };
     yarnHash = "sha256-5ZTWnF7of2QN/XTo7Ouk9xQoh2PmHhyAS9fiHAWFLjI=";
     description = "KonomiTV: Kept Organized, Notably Optimized, Modern Interface TV media server";
