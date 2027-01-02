@@ -19,12 +19,12 @@ callPackage ./build.nix (
       ;
     pname = "honomitv";
     generateLogos = true;
-    version = "0.15.0-dev-unstable-2027-01-01";
+    version = "0.15.0-dev-unstable-2027-01-02";
     src = fetchFromGitHub {
       owner = "makeding";
       repo = "HonomiTV";
-      rev = "d0061c2b6df2178e506c74dc126e27e59c7dcbf3";
-      hash = "sha256-uaE9dJHTE7EAUg+W6CdtIU4VDBLrQyyfotJZC/Ex0s0=";
+      rev = "5d6134f2a6b7d6af0141281322dd2c132d26bd1a";
+      hash = "sha256-V1YlJuQSMmNHJuI0v2CZrldF9vqcBhZtC29zWSME5NE=";
     };
     yarnHash = "sha256-bS5lvDdrxQXXjdp/7Q7ni+KyGFO+kEZtH5QPvSdXe6c=";
     description = "HonomiTV fork of KonomiTV: Kept Organized, Notably Optimized, Modern Interface TV media server";
